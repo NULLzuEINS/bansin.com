@@ -2,7 +2,7 @@
 FROM node:20-alpine AS css-builder
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN npm install --foreground-scripts
 COPY tailwind.config.js ./
 COPY css/ ./css/
 COPY resources/ ./resources/
