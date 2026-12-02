@@ -36,4 +36,12 @@ COPY --from=css-builder /app/css/styles.css ./css/styles.css
 # data/-Verzeichnis anlegen und Schreibrechte setzen (für belegung.json)
 RUN mkdir -p data && chown -R www-data:www-data data
 
+# Staging-Support: optionale Basic Auth, aktiv nur bei APP_ENV=staging (docker/entrypoint.sh)
+COPY docker/staging-auth.conf /etc/apache2/conf-available/staging-auth.conf
+COPY docker/entrypoint.sh /usr/local/bin/bansin-entrypoint
+RUN chmod +x /usr/local/bin/bansin-entrypoint
+
 EXPOSE 80
+
+ENTRYPOINT ["bansin-entrypoint"]
+CMD ["apache2-foreground"]
