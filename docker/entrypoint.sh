@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container-Entrypoint: aktiviert optional Basic Auth (Staging).
+# Container-Entrypoint: aktiviert optional Basic Auth (Staging) und wärmt Laravel-Caches.
 #
 # APP_ENV=staging            -> Auth ist Pflicht, Container startet NICHT ohne Credentials (fail closed)
 # STAGING_AUTH_USER/PASSWORD -> Zugangsdaten (nur zur Laufzeit als Env-Variablen, nie im Image)
@@ -17,10 +17,16 @@ if [ "${APP_ENV:-production}" = "staging" ]; then
     chown root:www-data /etc/apache2/staging.htpasswd
     chmod 640 /etc/apache2/staging.htpasswd
     a2enconf -q staging-auth
-    # Staging darf nicht indexiert werden
-    printf 'User-agent: *\nDisallow: /\n' > /var/www/html/robots.txt
+    # Staging darf nicht indexiert werden (Laravel public/-Verzeichnis)
+    printf 'User-agent: *\nDisallow: /\n' > /var/www/html/public/robots.txt
     echo "Staging-Modus: Basic Auth aktiv."
 fi
+
+# Laravel-Caches aufwärmen
+cd /var/www/html
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 
 # Weiter mit dem Original-Entrypoint des php:apache-Images
 exec docker-php-entrypoint "$@"
