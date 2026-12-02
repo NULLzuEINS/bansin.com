@@ -6,7 +6,7 @@ RUN npm ci
 COPY tailwind.config.js ./
 COPY css/ ./css/
 COPY resources/ ./resources/
-RUN npm run css:build
+RUN mkdir -p public/css && npm run css:build
 
 # Stage 2: PHP/Apache runtime
 FROM php:8.2.36-apache
@@ -39,7 +39,7 @@ COPY . .
 RUN composer run-script post-autoload-dump --no-interaction 2>/dev/null || true
 
 # Inject built CSS (overrides any committed version)
-COPY --from=css-builder /app/css/styles.css ./css/styles.css
+COPY --from=css-builder /app/public/css/styles.css ./public/css/styles.css
 
 # Storage and bootstrap/cache writable by www-data
 RUN mkdir -p storage/app storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \

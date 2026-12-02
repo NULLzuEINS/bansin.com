@@ -52,7 +52,7 @@ Der Dockerfile verwendet einen Multi-Stage-Build:
 ## CSS
 
 - Quelle: [`css/input.css`](css/input.css) mit `@tailwind`-Direktiven
-- Output: [`css/styles.css`](css/styles.css) — **muss committed sein** (Fallback bei lokalem Build)
+- Output: [`public/css/styles.css`](public/css/styles.css) — **muss committed sein** (Fallback bei lokalem Build)
 - Config: [`tailwind.config.js`](tailwind.config.js)
 - Build-Befehl: `npm run css:build`
 - Watch-Modus (lokal): `npm run css:watch`
