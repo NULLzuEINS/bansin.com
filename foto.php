@@ -1,106 +1,93 @@
 <?php include "inc/header.inc.php"; ?>
 
-
 <table cellspacing="0" cellpadding="0" width="100%" border="0">
     <tbody>
         <tr>
-            <td align="left" valign="top">&nbsp;
+            <td align="left" valign="top">
+                <div class="p-2">
+                    <img id="gallery-main"
+                         class="block w-full max-w-[435px] h-auto border border-[#ddd]"
+                         src="bilder/ansicht/villacosima.jpg"
+                         alt="Die Villa Cosima"
+                         width="435" height="326" />
+                    <div id="gallery-caption" class="text-[9pt] text-[#555] mt-1 min-h-[18px]">Die Villa Cosima</div>
 
-                <!--webbot bot="PhotoAlbum" U-include="photogallery/photo4023/real.htm" clientside tag="BODY" startspan -->
-                <picture file-href="photogallery/photo4023/real_p.htm" />
-                <picture file-href="photogallery/photo4023/real_x.htm" />
-                <div align="center">
-                    <center>
-                        <layer visibility="hide">
-                            <div class="hidden" id="fpGalleryCaptions_516">
-                                <div>
-                                    <p>Die Villa Cosima</p>
-                                </div>
-                                <div>
-                                    <p>Die Küchenzeile</p>
-                                </div>
-                                <div>
-                                    <p>Die Sitzgelegenheit</p>
-                                </div>
-                                <div>
-                                    <p>Die Sitzgelegenheit</p>
-                                </div>
-                                <div>
-                                    <p>Das Wohnzimmer</p>
-                                </div>
-                                <div>
-                                    <p>Das Wohnzimmer</p>
-                                </div>
-                                <div>
-                                    <p>Das Schlafzimmer</p>
-                                </div>
-                                <div>
-                                    <p>Das Badezimmer</p>
-                                </div>
-                            </div>
-                            <div class="hidden" id="fpGalleryDescriptions_516">
-                                <div></div>
-                                <div></div>
-                                <div></div>
-                                <div></div>
-                                <div></div>
-                                <div></div>
-                                <div></div>
-                                <div></div>
-                            </div>
-                        </layer>
-                        <script language="javascript" src="photogallery/photo4023/sldshow.js">
-                            <!--
-                            -->
-                        </script>
-                        <div class="thumbnails-scroll">
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/villacosima.jpg" width="90" height="68" title="Die Villa Cosima" data-large="bilder/ansicht/villacosima.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/kueche.jpg" width="90" height="68" title="Die Küchenzeile" data-large="bilder/ansicht/kueche.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/sitzgelegenheit.jpg" width="90" height="68" title="Die Sitzgelegenheit" data-large="bilder/ansicht/sitzgelegenheit.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/sitzgelegenheiten.jpg" width="90" height="68" title="Die Sitzgelegenheit" data-large="bilder/ansicht/sitzgelegenheiten.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/wohnzimmerfenster.jpg" width="90" height="68" title="Das Wohnzimmer" data-large="bilder/ansicht/wohnzimmerfenster.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/wohnzimmertisch.jpg" width="90" height="68" title="Das Wohnzimmer" data-large="bilder/ansicht/wohnzimmertisch.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/schlafzimmer.jpg" width="90" height="68" title="Das Schlafzimmer" data-large="bilder/ansicht/schlafzimmer.jpg" />
-                            <img hspace="10" vspace="5" border="0" src="photogallery/photo4023/bad.jpg" width="90" height="68" title="Das Badezimmer" data-large="bilder/ansicht/bad.jpg" />
-                        </div>
-                        <img id="fpGalleryMainImg_516" name="fpGalleryMainImg_516" width="435" height="326" src="bilder/ansicht/villacosima.jpg" title="Die Villa Cosima" />
-                        <div id="fpGalleryCaptionCell_516">
-                            <p>Die Villa Cosima</p>
-                        </div>
-                    </center>
+                    <div class="flex flex-wrap gap-1.5 mt-2 mb-2">
+                        <span class="gallery-thumb cursor-pointer border-2 border-secondary opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/villacosima.jpg"
+                              data-caption="Die Villa Cosima"
+                              title="Die Villa Cosima">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/villacosima.jpg" alt="Die Villa Cosima" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/kueche.jpg"
+                              data-caption="Die Küchenzeile"
+                              title="Die Küchenzeile">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/kueche.jpg" alt="Die Küchenzeile" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/sitzgelegenheit.jpg"
+                              data-caption="Die Sitzgelegenheit"
+                              title="Die Sitzgelegenheit">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/sitzgelegenheit.jpg" alt="Die Sitzgelegenheit" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/sitzgelegenheiten.jpg"
+                              data-caption="Die Sitzgelegenheit"
+                              title="Die Sitzgelegenheit">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/sitzgelegenheiten.jpg" alt="Die Sitzgelegenheit" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/wohnzimmerfenster.jpg"
+                              data-caption="Das Wohnzimmer"
+                              title="Das Wohnzimmer">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/wohnzimmerfenster.jpg" alt="Das Wohnzimmer" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/wohnzimmertisch.jpg"
+                              data-caption="Das Wohnzimmer (Tisch)"
+                              title="Das Wohnzimmer">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/wohnzimmertisch.jpg" alt="Das Wohnzimmer" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/schlafzimmer.jpg"
+                              data-caption="Das Schlafzimmer"
+                              title="Das Schlafzimmer">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/schlafzimmer.jpg" alt="Das Schlafzimmer" />
+                        </span>
+                        <span class="gallery-thumb cursor-pointer border-2 border-transparent opacity-75 hover:opacity-100 block transition-all duration-150"
+                              data-large="bilder/ansicht/bad.jpg"
+                              data-caption="Das Badezimmer"
+                              title="Das Badezimmer">
+                            <img class="block w-[90px] h-[68px] object-cover" src="photogallery/photo4023/bad.jpg" alt="Das Badezimmer" />
+                        </span>
+                    </div>
                 </div>
-                <!--webbot bot="PhotoAlbum" i-checksum="14565" endspan -->
             </td>
         </tr>
     </tbody>
 </table>
 
-<style>
-.thumbnails-scroll {
-    overflow-x: auto;
-    white-space: nowrap;
-    width: 100%;
-    padding-bottom: 10px;
-}
-.thumbnails-scroll a {
-    display: inline-block;
-    vertical-align: middle;
-}
-.thumbnails-scroll img {
-    max-width: none;
-}
-</style>
-
 <script>
-document.querySelectorAll('.thumbnails-scroll img').forEach(function(thumb) {
-    thumb.addEventListener('click', function(e) {
-        var mainImg = document.getElementById('fpGalleryMainImg_516');
-        mainImg.src = this.getAttribute('data-large');
-        mainImg.title = this.title;
-        var caption = document.getElementById('fpGalleryCaptionCell_516');
-        if (caption) caption.innerHTML = '<p>' + this.title + '</p>';
+(function () {
+    var mainImg = document.getElementById('gallery-main');
+    var caption = document.getElementById('gallery-caption');
+    var thumbs  = document.querySelectorAll('.gallery-thumb');
+
+    thumbs.forEach(function (thumb) {
+        thumb.addEventListener('click', function () {
+            thumbs.forEach(function (t) {
+                t.classList.remove('border-secondary', 'opacity-100');
+                t.classList.add('border-transparent', 'opacity-75');
+            });
+            this.classList.remove('border-transparent', 'opacity-75');
+            this.classList.add('border-secondary', 'opacity-100');
+            mainImg.src = this.getAttribute('data-large');
+            mainImg.alt = this.getAttribute('data-caption');
+            caption.textContent = this.getAttribute('data-caption');
+        });
     });
-});
+}());
 </script>
 
 <?php include "inc/footer.inc.php"; ?>

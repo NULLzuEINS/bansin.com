@@ -26,7 +26,15 @@
       "Bash(npm install *)",
       "Bash(rtk npx *)",
       "mcp__Claude_Preview__preview_start",
-      "Bash(command -v php)"
+      "Bash(command -v php)",
+      "Bash(rtk read *)",
+      "Bash(security find-generic-password *)",
+      "Bash(GH_TOKEN=__CMDSUB_OUTPUT__ gh pr create --repo NULLzuEINS/bansin-com --base main --head claude/nostalgic-ardinghelli-2a2646 --title 'refactor\\(foto\\): FrontPage-Galerie durch moderne HTML-Galerie ersetzen' --body ' *)",
+      "Bash(rtk gh pr create --repo NULLzuEINS/bansin-com --base main --head claude/nostalgic-ardinghelli-2a2646 --title 'refactor\\(foto\\): FrontPage-Galerie durch moderne HTML-Galerie ersetzen' --body ' *)",
+      "Bash(./node_modules/.bin/tailwindcss --version)",
+      "Bash(rtk tree *)",
+      "Bash(rtk npm *)",
+      "Bash(node_modules/.bin/tailwindcss -i css/input.css -o css/styles.css --minify)"
     ]
   }
 }

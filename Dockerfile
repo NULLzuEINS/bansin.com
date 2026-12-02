@@ -1,4 +1,15 @@
-FROM php:8.2-apache
+# Stage 1: CSS build
+FROM node:20-alpine AS css-builder
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci
+COPY tailwind.config.js ./
+COPY css/ ./css/
+COPY resources/ ./resources/
+RUN npm run css:build
+
+# Stage 2: PHP/Apache runtime
+FROM php:8.2.36-apache
 
 # mod_rewrite + mod_headers (Cache-Control, X-Robots-Tag)
 RUN a2enmod rewrite headers
@@ -27,15 +38,20 @@ COPY . .
 # Run composer scripts after full copy (auto-discovery etc.)
 RUN composer run-script post-autoload-dump --no-interaction 2>/dev/null || true
 
+# Inject built CSS (overrides any committed version)
+COPY --from=css-builder /app/css/styles.css ./css/styles.css
+
 # Storage and bootstrap/cache writable by www-data
 RUN mkdir -p storage/app storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
-# Entrypoint: handles staging auth + Laravel cache warmup
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+# Staging-Support: optionale Basic Auth, aktiv nur bei APP_ENV=staging (docker/entrypoint.sh)
+COPY docker/staging-auth.conf /etc/apache2/conf-available/staging-auth.conf
+COPY docker/entrypoint.sh /usr/local/bin/bansin-entrypoint
+RUN chmod +x /usr/local/bin/bansin-entrypoint
 
 EXPOSE 80
 
-CMD ["/usr/local/bin/entrypoint.sh"]
+ENTRYPOINT ["bansin-entrypoint"]
+CMD ["apache2-foreground"]

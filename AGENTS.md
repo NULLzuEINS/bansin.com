@@ -1,5 +1,7 @@
 # bansin.com – Agent Instructions
 
+Regeln für KI-Agenten, die an diesem Projekt arbeiten.
+
 ## Git-Flow
 
 Dieses Projekt nutzt Git Flow mit folgender Branch-Strategie:
@@ -17,22 +19,65 @@ main        (Production – alte PHP-Seite, bis zur finalen Umstellung)
 
 **Kurzregel für Agents:** PRs immer auf `staging`, nie auf `main`.
 
-## Staging-Umgebung
-
-- URL: `https://staging.bansin.com`
-- Basic Auth: User `staging` (Passwort beim Betreiber erfragen)
-- Coolify App UUID: `qc6idl8zjkhbim1upuaaaprq`
-- Auto-Deploy bei Push auf `staging` via GitHub Webhook
-
 ## Technologie-Stack
 
 - **Framework:** Laravel 11 (PHP 8.2+)
-- **Deployment:** Docker (PHP 8.2-Apache), Coolify auf `infra.nullzueins.com`
-- **Assets:** Tailwind CSS (via Vite), bestehende `css/styles.css`
+- **Deployment:** Docker (Multi-Stage: Node CSS-Builder + PHP 8.2-Apache), Coolify auf `infra.nullzueins.com`
+- **Assets:** Tailwind CSS via `css/input.css` → `css/styles.css`
 - **Daten:** `storage/app/belegung.json` – täglich per Artisan-Command aktualisiert
+
+## Deployment
+
+- **Platform:** Coolify (self-hosted PaaS)
+- **Build:** Docker (Dockerfile im Root)
+- **Production-Branch:** `main` → Coolify deployt bei Push
+- **Staging-Branch:** `staging` → eigene Coolify-Application
+
+Der Dockerfile verwendet einen Multi-Stage-Build:
+1. Stage `css-builder` (Node 20): baut `css/styles.css` aus `css/input.css` via Tailwind
+2. Stage PHP/Apache: Laravel-Setup, kopiert das gebaute CSS in den Runtime-Container
+
+## Staging-Umgebung
+
+- **URL:** `https://staging.bansin.com`
+- **Basic Auth:** User `staging` (Passwort beim Betreiber erfragen)
+- **Coolify App UUID:** `qc6idl8zjkhbim1upuaaaprq`
+- **Auto-Deploy:** bei Push auf `staging` via GitHub Webhook
+- **Schutz:** Basic Auth im Container (`docker/entrypoint.sh` + `docker/staging-auth.conf`), nur aktiv bei `APP_ENV=staging`
+- **Env-Variablen (Runtime, in Coolify als Secrets setzen):** `APP_ENV=staging`, `STAGING_AUTH_USER`, `STAGING_AUTH_PASSWORD`
+- Fail closed: Mit `APP_ENV=staging` ohne Credentials startet der Container nicht.
+- Staging liefert `X-Robots-Tag: noindex` und `Disallow: /` in der `robots.txt`.
+- Der Coolify-Healthcheck muss auf Staging aus bleiben (liefert 401) oder die Credentials mitgeben.
+
+## CSS
+
+- Quelle: [`css/input.css`](css/input.css) mit `@tailwind`-Direktiven
+- Output: [`css/styles.css`](css/styles.css) — **muss committed sein** (Fallback bei lokalem Build)
+- Config: [`tailwind.config.js`](tailwind.config.js)
+- Build-Befehl: `npm run css:build`
+- Watch-Modus (lokal): `npm run css:watch`
+
+**Regel:** Nach jeder Änderung an `css/input.css` oder `tailwind.config.js` muss `npm run css:build` ausgeführt und das Ergebnis committed werden.
 
 ## Wichtige Artisan-Commands
 
 ```bash
 php artisan belegung:fetch   # Belegungskalender von ostsee-ferienwohnungen.de laden
 ```
+
+## Reverse Proxy / HTTPS
+
+Coolify nutzt Traefik als Reverse Proxy. TLS wird am Proxy terminiert — PHP sieht intern immer HTTP.
+Laravel erkennt das Schema über `HTTP_X_FORWARDED_PROTO` (konfiguriert via `TrustProxies`-Middleware).
+
+## Wichtige Constraints
+
+- **Kein Node.js im Production-Container** — nur im css-builder Stage
+- **Kein JS-Framework** — kein React, Vue, etc.
+- **Kein CDN für CSS** — CSS wird lokal aus `css/styles.css` geladen
+- **`vendor/`** ist gitignored; wird per Composer im Docker-Build installiert
+- **`storage/app/belegung.json`** ist gitignored und wird täglich per Artisan-Command befüllt
+
+## Netlify
+
+Es existiert ein veraltetes Netlify-Projekt (`bansin.netlify.app`), das an den Branch `master` gebunden ist und seit September 2024 nicht mehr deployt wurde. Kann ignoriert werden. Production läuft ausschließlich über Coolify + Docker.

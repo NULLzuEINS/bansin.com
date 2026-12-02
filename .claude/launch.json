@@ -6,13 +6,13 @@
       "runtimeExecutable": "docker",
       "runtimeArgs": [
         "run", "--rm",
-        "-p", "8070:8070",
-        "-v", "/Users/andrelademann/Development/nullzueins/bansin-com/.claude/worktrees/admiring-ptolemy-9b1d8f:/var/www/html",
+        "-p", "8081:8081",
+        "-v", "/Users/andrelademann/Development/nullzueins/bansin-com/.claude/worktrees/crazy-bhaskara-55e2ca:/var/www/html",
         "-w", "/var/www/html",
         "php:8.2-cli",
-        "php", "-S", "0.0.0.0:8070"
+        "php", "-S", "0.0.0.0:8081"
       ],
-      "port": 8070
+      "port": 8081
     },
     {
       "name": "Docker / Apache",
