@@ -1,7 +1,19 @@
 nbproject
-data/belegung.json
 vendor/
 node_modules/
+
+# Laravel
+/.env
+/.env.backup
+/public/hot
+/public/storage
+/storage/*.key
+/storage/app/belegung.json
+data/belegung.json
+bootstrap/cache/*.php
+
+# Build artifacts
+/public/build
 
 .phpunit.result.cache
 
