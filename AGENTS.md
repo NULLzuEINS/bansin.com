@@ -19,6 +19,16 @@ Der Dockerfile verwendet einen Multi-Stage-Build:
 1. Stage `css-builder` (Node 20): baut `css/styles.css` aus `css/input.css` via Tailwind
 2. Stage PHP/Apache: kopiert das gebaute CSS in den Runtime-Container
 
+## Staging
+
+- **URL:** `https://staging.bansin.com` (eigene Coolify-Application, gleiches Dockerfile)
+- **Branch:** `staging` (Production bleibt `main`)
+- **Schutz:** Basic Auth im Container (`docker/entrypoint.sh` + `docker/staging-auth.conf`), nur aktiv bei `APP_ENV=staging`
+- **Env-Variablen (Runtime, in Coolify als Secrets setzen):** `APP_ENV=staging`, `STAGING_AUTH_USER`, `STAGING_AUTH_PASSWORD`
+- Fail closed: Mit `APP_ENV=staging` ohne Credentials startet der Container nicht.
+- Staging liefert `X-Robots-Tag: noindex` und `Disallow: /` in der `robots.txt`.
+- Der Coolify-Healthcheck muss auf Staging aus bleiben (liefert 401) oder die Credentials mitgeben.
+
 ## CSS
 
 - Quelle: [`css/input.css`](css/input.css) mit `@tailwind`-Direktiven
