@@ -318,57 +318,154 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     const groyneEnd = shoreY - (shoreY - horizon) * 0.42;
     drawGroyne(W * 0.72, shoreY + H * 0.015, W * 0.765, groyneEnd, p.light, 1 - night > 0.5);
 
-    // Seebrücke: vom Strand links in die See, perspektivisch verjüngt
+    // Seebrücke: vom Strand links in die See, perspektivisch verjüngt.
+    // Aufbau wie in Bansin: Pfahljoche mit Kreuzverbänden, Deck mit Stirnbrett,
+    // Geländer mit Pfosten, Hand- und Knieholm, Doppellaternen, T-Kopf mit Anleger.
     const pier0 = { x: W * -0.02, y: shoreY + H * 0.03 };
     const pier1 = { x: W * 0.3, y: horizon + H * 0.012 };
+    const ctl = { x: pier0.x + (pier1.x - pier0.x) * 0.55, y: pier1.y + (pier0.y - pier1.y) * 0.18 };
+    const U = H / 900;
     const pierCol = mix(hex('#1d1a1c'), hex('#ece6da'), p.light);
+    const fasciaCol = mix(hex('#141214'), hex('#b9b0a2'), p.light);
     const pileCol = mix(hex('#121012'), hex('#5a4a3c'), p.light);
-    const segs = 26;
-    for (let i = 0; i <= segs; i++) {
-      const k = i / segs;
-      const kk = 1 - (1 - k) ** 2.2;
-      const x = pier0.x + (pier1.x - pier0.x) * kk;
-      const y = pier0.y + (pier1.y - pier0.y) * kk;
-      const sc = 1 - kk * 0.92;
-      ctx!.strokeStyle = css(pileCol);
-      ctx!.lineWidth = Math.max(0.6, 5 * sc);
+    const lampOn = Math.min(1, smooth(0.78, 0.88, t) + (1 - smooth(0.02, 0.1, t)));
+    /** Punkt auf der Brückenachse; k = 0 Strand … 1 Brückenkopf (perspektivisch gestaucht). */
+    const at = (k: number) => {
+      const u = 1 - (1 - k) ** 2.2;
+      const m = 1 - u;
+      return {
+        x: m * m * pier0.x + 2 * m * u * ctl.x + u * u * pier1.x,
+        y: m * m * pier0.y + 2 * m * u * ctl.y + u * u * pier1.y,
+        sc: (1 - u * 0.92) * U * 1.1,
+      };
+    };
+    const line = (x0: number, y0: number, x1: number, y1: number, w: number, c: RGB, a = 1) => {
+      ctx!.strokeStyle = css(c, a);
+      ctx!.lineWidth = Math.max(0.5, w);
       ctx!.beginPath();
-      ctx!.moveTo(x, y);
-      ctx!.lineTo(x, y + 26 * sc);
+      ctx!.moveTo(x0, y0);
+      ctx!.lineTo(x1, y1);
       ctx!.stroke();
-      if (i % 3 === 0) {
-        // Laternen
-        const lx = x;
-        const ly = y - 34 * sc;
-        ctx!.strokeStyle = css(pierCol);
-        ctx!.lineWidth = Math.max(0.5, 2 * sc);
+    };
+    const samples = Array.from({ length: 81 }, (_, i) => at(i / 80));
+    ctx!.lineCap = 'butt';
+
+    // Schatten des Decks auf dem Wasser
+    ctx!.fillStyle = css(hex('#0b1620'), 0.12 + 0.08 * p.light);
+    ctx!.beginPath();
+    samples.forEach((q, i) => (i ? ctx!.lineTo(q.x, q.y + 30 * q.sc) : ctx!.moveTo(q.x, q.y + 30 * q.sc)));
+    for (let i = samples.length - 1; i >= 0; i--) ctx!.lineTo(samples[i]!.x + 6 * samples[i]!.sc, samples[i]!.y + 36 * samples[i]!.sc);
+    ctx!.fill();
+
+    // Pfahljoche: je zwei Pfähle, zwischen den Jochen ein Andreaskreuz
+    const bents = 34;
+    for (let i = 0; i <= bents; i++) {
+      const q = at(i / bents);
+      const deckLow = q.y + 5 * q.sc;
+      const water = q.y + 28 * q.sc;
+      line(q.x, deckLow, q.x, water, 3.2 * q.sc, pileCol);
+      line(q.x + 2.2 * q.sc, deckLow, q.x + 2.2 * q.sc, water - 1.5 * q.sc, 2.4 * q.sc, pileCol, 0.75);
+      // Holm unter dem Deck
+      line(q.x - 2.5 * q.sc, deckLow + 1.2 * q.sc, q.x + 4.5 * q.sc, deckLow + 1.2 * q.sc, 1.6 * q.sc, pileCol);
+      if (i < bents) {
+        const n = at((i + 1) / bents);
+        const nLow = n.y + 5 * n.sc;
+        const nWater = n.y + 22 * n.sc;
+        line(q.x, deckLow + 2 * q.sc, n.x, nWater, 0.9 * q.sc, pileCol, 0.8);
+        line(q.x, q.y + 22 * q.sc, n.x, nLow + 2 * n.sc, 0.9 * q.sc, pileCol, 0.8);
+      }
+      // Pfahlspiegelung im Wasser
+      line(q.x, water, q.x, water + 10 * q.sc, 2 * q.sc, pileCol, 0.25);
+    }
+
+    // Deck: Stirnbrett (Fläche) + helle Oberkante
+    ctx!.fillStyle = css(fasciaCol);
+    ctx!.beginPath();
+    samples.forEach((q, i) => (i ? ctx!.lineTo(q.x, q.y) : ctx!.moveTo(q.x, q.y)));
+    for (let i = samples.length - 1; i >= 0; i--) ctx!.lineTo(samples[i]!.x, samples[i]!.y + 5 * samples[i]!.sc);
+    ctx!.fill();
+    ctx!.strokeStyle = css(pierCol);
+    ctx!.lineWidth = Math.max(0.6, 1.6 * U);
+    ctx!.beginPath();
+    samples.forEach((q, i) => (i ? ctx!.lineTo(q.x, q.y) : ctx!.moveTo(q.x, q.y)));
+    ctx!.stroke();
+
+    // Geländer: Pfosten an jedem Joch, Handlauf und Knieholm
+    const railH = 11;
+    for (let i = 0; i <= bents * 2; i++) {
+      const q = at(i / (bents * 2));
+      line(q.x, q.y, q.x, q.y - railH * q.sc, 1.1 * q.sc, pierCol);
+    }
+    for (const h of [railH, railH * 0.5]) {
+      ctx!.strokeStyle = css(pierCol, h === railH ? 1 : 0.8);
+      ctx!.lineWidth = Math.max(0.5, (h === railH ? 1.3 : 0.8) * U);
+      ctx!.beginPath();
+      samples.forEach((q, i) => (i ? ctx!.lineTo(q.x, q.y - h * q.sc) : ctx!.moveTo(q.x, q.y - h * q.sc)));
+      ctx!.stroke();
+    }
+
+    // Doppellaternen an jedem dritten Joch
+    for (let i = 1; i <= bents; i += 3) {
+      const q = at(i / bents);
+      const top = q.y - 40 * q.sc;
+      line(q.x, q.y, q.x, top, 1.8 * q.sc, pierCol);
+      line(q.x - 4 * q.sc, top + 2 * q.sc, q.x + 4 * q.sc, top + 2 * q.sc, 1.1 * q.sc, pierCol);
+      for (const dx of [-4, 4]) {
+        const gx = q.x + dx * q.sc;
+        const gy = top + 4.5 * q.sc;
+        ctx!.fillStyle = lampOn > 0.01 ? `rgba(255,226,170,${0.5 + 0.5 * lampOn})` : css(mix(pierCol, hex('#ffffff'), 0.3));
         ctx!.beginPath();
-        ctx!.moveTo(lx, y);
-        ctx!.lineTo(lx, ly);
-        ctx!.stroke();
-        const lampOn = smooth(0.78, 0.88, t) + (1 - smooth(0.02, 0.1, t));
+        ctx!.arc(gx, gy, Math.max(0.6, 1.8 * q.sc), 0, Math.PI * 2);
+        ctx!.fill();
         if (lampOn > 0.01) {
-          const lg = ctx!.createRadialGradient(lx, ly, 0, lx, ly, 26 * sc + 4);
-          lg.addColorStop(0, `rgba(255,214,150,${0.9 * lampOn})`);
+          const lg = ctx!.createRadialGradient(gx, gy, 0, gx, gy, 22 * q.sc + 4);
+          lg.addColorStop(0, `rgba(255,214,150,${0.75 * lampOn})`);
           lg.addColorStop(1, 'rgba(255,214,150,0)');
           ctx!.fillStyle = lg;
-          ctx!.fillRect(lx - 40, ly - 40, 80, 80);
-          // Spiegelung im Wasser
-          ctx!.fillStyle = `rgba(255,206,140,${0.25 * lampOn})`;
-          ctx!.fillRect(lx - 1.5 * sc - 0.5, y + 26 * sc, 3 * sc + 1, (shoreY - y) * 0.5 * sc + 8);
+          ctx!.fillRect(gx - 40, gy - 40, 80, 80);
+        }
+      }
+      if (lampOn > 0.01) {
+        // Lichtstreifen der Laterne auf dem Wasser
+        ctx!.fillStyle = `rgba(255,206,140,${0.22 * lampOn})`;
+        ctx!.fillRect(q.x - 1.5 * q.sc - 0.5, q.y + 28 * q.sc, 3 * q.sc + 1, (shoreY - q.y) * 0.5 * q.sc / U + 8);
+      }
+    }
+
+    // Brückenkopf (T-Kopf): quer verbreiterte Plattform mit Geländer, Eckleuchten
+    // und tiefer liegendem Schiffsanleger – keine Aufbauten
+    {
+      const q = at(1);
+      const hw = 15 * q.sc + 6 * U;
+      const th = 2 + 4 * q.sc;
+      ctx!.fillStyle = css(fasciaCol);
+      ctx!.fillRect(q.x - hw, q.y, hw * 2, th);
+      line(q.x - hw, q.y, q.x + hw, q.y, 1.4 * U, pierCol);
+      for (let j = 0; j <= 8; j++) {
+        const px = q.x - hw + (hw * 2 * j) / 8;
+        line(px, q.y + th, px, q.y + th + 7 * U * 0.6, 1.2 * U * 0.6, pileCol);
+        line(px, q.y, px, q.y - 4 * U * 0.6, 0.7 * U * 0.6, pierCol);
+      }
+      line(q.x - hw, q.y - 4 * U * 0.6, q.x + hw, q.y - 4 * U * 0.6, 0.8 * U * 0.6, pierCol);
+      // Anleger: niedriger Steg rechts vor dem Kopf
+      const ly = q.y + th + 3 * U * 0.6;
+      ctx!.fillStyle = css(fasciaCol, 0.9);
+      ctx!.fillRect(q.x + hw * 0.2, ly, hw * 1.1, 1.2 * U);
+      line(q.x + hw * 1.3, ly - 1.5 * U, q.x + hw * 1.3, ly + 3 * U, 1 * U * 0.6, pileCol);
+      // Eckleuchten
+      for (const sx of [-1, 1]) {
+        const lx = q.x + sx * hw;
+        line(lx, q.y, lx, q.y - 12 * U * 0.6, 0.9 * U * 0.6, pierCol);
+        if (lampOn > 0.01) {
+          const lg = ctx!.createRadialGradient(lx, q.y - 12 * U * 0.6, 0, lx, q.y - 12 * U * 0.6, 8 * U);
+          lg.addColorStop(0, `rgba(255,214,150,${0.8 * lampOn})`);
+          lg.addColorStop(1, 'rgba(255,214,150,0)');
+          ctx!.fillStyle = lg;
+          ctx!.fillRect(lx - 12 * U, q.y - 22 * U, 24 * U, 24 * U);
         }
       }
     }
-    ctx!.strokeStyle = css(pierCol);
     ctx!.lineCap = 'round';
-    ctx!.beginPath();
-    ctx!.moveTo(pier0.x, pier0.y);
-    ctx!.quadraticCurveTo(pier0.x + (pier1.x - pier0.x) * 0.55, pier1.y + (pier0.y - pier1.y) * 0.18, pier1.x, pier1.y);
-    ctx!.lineWidth = 3;
-    ctx!.stroke();
-    // Brückenkopf: verbreiterte, offene Plattform (keine Aufbauten)
-    ctx!.fillStyle = css(pierCol);
-    ctx!.fillRect(pier1.x - 8, pier1.y - 1.5, 16, 2.5);
 
     // Strand + Brandungssaum
     const sandG = ctx!.createLinearGradient(0, shoreY, 0, H);
