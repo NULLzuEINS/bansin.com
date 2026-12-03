@@ -682,7 +682,8 @@ const mountHero: Mount = (el, { reduced }) => {
   const rand = rng(21);
   const colors = Object.values(STRIPES);
   // Mittig gruppiert, damit sie auch im Hochformat im Bild sind; der Bohlenweg (x≈0) bleibt frei
-  const spots = tier === 'low' ? [[-3.2, 14.3], [3.6, 14.7], [7.6, 15.8]] : [[-7.2, 15.3], [-3.2, 14.3], [3.6, 14.7], [7.6, 15.8], [11.6, 14.6]];
+  // Oberer, trockener Strand: gut 6 m Abstand zur Wasserlinie (z ≈ 12–13)
+  const spots = tier === 'low' ? [[-3.2, 19.2], [3.6, 19.6], [7.6, 20.6]] : [[-7.2, 20.2], [-3.2, 19.2], [3.6, 19.6], [7.6, 20.6], [11.6, 19.4]];
   spots.forEach(([x, z], i) => {
     const korb = createStrandkorb(colors[i % colors.length], tier !== 'low', `MS ${52 + i}`);
     const y = sandHeight(x!, z!);
