@@ -417,7 +417,7 @@ function createFishingBoat(): THREE.Group {
 function createGroynes(): THREE.Group {
   const g = new THREE.Group();
   const rand = rng(31);
-  const lines = [16, -13];
+  const lines = [-13];
   const zFrom = SHORE + 7;
   const zTo = -30;
   const step = 0.42;
@@ -465,7 +465,7 @@ function createGroynes(): THREE.Group {
 
 /**
  * Ferne Küstenlinie am Horizont (Blick über die Pommersche Bucht): flache,
- * dunstige Hügelsilhouette weit draußen auf dem Wasser, dazu zwei Frachter.
+ * dunstige Hügelsilhouette weit draußen auf dem Wasser.
  */
 function createDistantCoast(): THREE.Group {
   const g = new THREE.Group();
@@ -486,18 +486,6 @@ function createDistantCoast(): THREE.Group {
   coast.position.set(0, 0, -690);
   g.add(coast);
 
-  const shipCol = new THREE.Color(PALETTE.horizon).lerp(new THREE.Color('#2f3c49'), 0.7);
-  const shipMat = new THREE.MeshBasicMaterial({ color: shipCol, fog: false });
-  for (const [x, z, l] of [
-    [-140, -560, 26],
-    [210, -600, 34],
-  ] as const) {
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(l, 2.2, 4), shipMat);
-    hull.position.set(x, 1.1, z);
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(l * 0.14, 2.4, 4), shipMat);
-    bridge.position.set(x - l * 0.38, 3.4, z);
-    g.add(hull, bridge);
-  }
   return g;
 }
 
@@ -512,7 +500,6 @@ interface Boat {
 function createBoats(): { boats: Boat[]; posts: THREE.InstancedMesh } {
   const spots = [
     { x: 9, z: -3, yaw: 0.5 },
-    { x: -6, z: -17, yaw: -0.35 },
   ];
   const boats = spots.map((p, i) => {
     const group = createFishingBoat();
@@ -521,11 +508,7 @@ function createBoats(): { boats: Boat[]; posts: THREE.InstancedMesh } {
     return { group, x: p.x, z: p.z, ph: i * 2.1, yaw: p.yaw };
   });
   // Verwitterte Festmacher-Pfähle im Wasser
-  const postSpots = [
-    [5.5, -1],
-    [12.5, -6],
-    [-3, -13],
-  ];
+  const postSpots = [[5.8, -1.2]];
   const posts = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.15, 0.19, 2.4, 8),
     new THREE.MeshStandardMaterial({ color: '#3e3226', roughness: 0.95 }),
@@ -695,23 +678,22 @@ const mountHero: Mount = (el, { reduced }) => {
   sun.position.copy(sunDir).multiplyScalar(60);
   scene.add(sun);
 
-  // Strandkörbe in lockeren Reihen, leicht zur See gedreht
+  // Wenige Strandkörbe, locker verteilt, leicht zur See gedreht
   const rand = rng(21);
   const colors = Object.values(STRIPES);
-  const korbCount = tier === 'low' ? 6 : 11;
-  for (let i = 0; i < korbCount; i++) {
-    const x = -14 + (i % 6) * 4.6 + (rand() - 0.5) * 1.6;
-    const z = 13.5 + Math.floor(i / 6) * 3.8 + (rand() - 0.5) * 1.2;
-    const korb = createStrandkorb(colors[i % colors.length], tier !== 'low', `MS ${48 + i}`);
-    const y = sandHeight(x, z);
-    korb.position.set(x, y - 0.05, z);
-    // Seitlich zur Kamera gedreht, damit Verdeck und Streifen lesbar sind
+  // Mittig gruppiert, damit sie auch im Hochformat im Bild sind; der Bohlenweg (x≈0) bleibt frei
+  const spots = tier === 'low' ? [[-3.2, 14.3], [3.6, 14.7], [7.6, 15.8]] : [[-7.2, 15.3], [-3.2, 14.3], [3.6, 14.7], [7.6, 15.8], [11.6, 14.6]];
+  spots.forEach(([x, z], i) => {
+    const korb = createStrandkorb(colors[i % colors.length], tier !== 'low', `MS ${52 + i}`);
+    const y = sandHeight(x!, z!);
+    korb.position.set(x!, y - 0.05, z!);
+    // Seitlich zur Kamera gedreht, damit Haube und Streifen lesbar sind
     korb.rotation.y = Math.PI + (i % 2 ? 1 : -1) * (0.7 + rand() * 0.5);
     korb.scale.setScalar(1.15);
     const shadow = createContactShadow();
-    shadow.position.set(x + 0.25, y + 0.02, z - 0.25);
+    shadow.position.set(x! + 0.25, y + 0.02, z! - 0.25);
     scene.add(korb, shadow);
-  }
+  });
 
   const { boats, posts: mooringPosts } = createBoats();
   for (const b of boats) scene.add(b.group);

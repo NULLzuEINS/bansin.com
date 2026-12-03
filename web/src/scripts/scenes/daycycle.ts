@@ -67,11 +67,8 @@ const mountDaycycle: Mount = (el, { reduced }) => {
   const rand = rng(5);
   const stars = Array.from({ length: 140 }, () => ({ x: rand(), y: rand() * 0.5, r: 0.4 + rand() * 1.1, p: rand() * 6.28 }));
   const korbs = [
-    { x: 0.52, s: 0.55, n: 'MS 52' },
-    { x: 0.63, s: 0.62, n: 'MS 53' },
-    { x: 0.78, s: 0.85, n: 'MS 56' },
-    { x: 0.9, s: 1.05, n: 'MS 57' },
-    { x: 0.4, s: 0.48, n: 'MS 51' },
+    { x: 0.58, s: 0.6, n: 'MS 52' },
+    { x: 0.86, s: 1.0, n: 'MS 57' },
   ];
   let W = 0;
   let H = 0;
@@ -91,7 +88,7 @@ const mountDaycycle: Mount = (el, { reduced }) => {
   /**
    * Strandkorb von hinten (Blick Richtung See), Bansiner Form: kastenförmige
    * weiße Rückwand, gerundete obere Kante, schmale Seitenwand mit braunem
-   * Vorderrahmen, schwarze Korbnummer, roter Wimpel.
+   * Vorderrahmen, schwarze Korbnummer.
    */
   function drawKorb(x: number, y: number, s: number, label: string, light: number) {
     const w = 44 * s;
@@ -164,21 +161,6 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(label, 0, -h * 0.58, w * 0.9);
-    // Wimpel an der vorderen Dachecke
-    const fx = w / 2 + dw;
-    const fy = -h - dy;
-    c.strokeStyle = css(wood);
-    c.lineWidth = Math.max(0.6, s * 0.8);
-    c.beginPath();
-    c.moveTo(fx, fy);
-    c.lineTo(fx, fy - 9 * s);
-    c.stroke();
-    c.fillStyle = css(mix(hex('#3a1512'), hex('#d63a2a'), light));
-    c.beginPath();
-    c.moveTo(fx, fy - 9 * s);
-    c.lineTo(fx + 6 * s, fy - 7.5 * s);
-    c.lineTo(fx, fy - 6 * s);
-    c.fill();
     c.restore();
   }
 
@@ -347,7 +329,6 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     // Buhnen reichen nur ins flache Wasser – nicht bis zum Horizont
     const groyneEnd = shoreY - (shoreY - horizon) * 0.42;
     drawGroyne(W * 0.72, shoreY + H * 0.015, W * 0.765, groyneEnd, p.light, 1 - night > 0.5);
-    drawGroyne(W * 0.38, shoreY + H * 0.015, W * 0.425, groyneEnd, p.light, false);
 
     // Seebrücke: vom Strand links in die See, perspektivisch verjüngt
     const pier0 = { x: W * -0.02, y: shoreY + H * 0.03 };
