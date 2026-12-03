@@ -10,6 +10,33 @@ npm run build      # astro check + statischer Build nach dist/
 docker build -t bansin-web .   # nginx-unprivileged auf Port 8080
 ```
 
+### Auf echten Geräten testen (ngrok)
+
+```bash
+npm run dev                    # Terminal 1
+npm run tunnel                 # Terminal 2 – öffentliche https-URL für Smartphone/Tablet
+PORT=4380 npm run tunnel       # falls der Dev-Server auf einem anderen Port läuft
+```
+
+Der Dev-Server akzeptiert nur ngrok-Hosts (`server.allowedHosts` in `astro.config.mjs`).
+Der Tunnel macht den lokalen Dev-Server öffentlich erreichbar – nur bei Bedarf starten und danach
+beenden. Für geteilte Links Basic Auth über eine Traffic Policy (das Flag `--basic-auth` ist
+deprecated, ngrok verlangt mindestens 8 Zeichen Passwort):
+
+```bash
+# Policy mit zufälligem Passwort erzeugen (Datei ist gitignored)
+cat > ngrok-policy.yml <<YAML
+on_http_request:
+  - actions:
+      - type: basic-auth
+        config:
+          credentials:
+            - "bansin:$(openssl rand -base64 18)"
+YAML
+grep bansin: ngrok-policy.yml      # Zugangsdaten anzeigen
+ngrok http 4380 --traffic-policy-file ngrok-policy.yml
+```
+
 ## Architektur
 
 | Baustein | Einsatz |

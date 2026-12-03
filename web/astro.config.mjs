@@ -8,6 +8,11 @@ export default defineConfig({
   output: 'static',
   // Links im Viewport werden vorab geladen -> View Transitions fühlen sich sofort an.
   prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
+  server: {
+    // ngrok-Tunnel (npm run tunnel) für Tests auf echten Geräten.
+    // Bewusst nur ngrok-Subdomains statt `true`: Vite blockt fremde Hosts zum Schutz vor DNS-Rebinding.
+    allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.dev', '.ngrok.io'],
+  },
   vite: {
     plugins: [tailwindcss()],
     build: {
