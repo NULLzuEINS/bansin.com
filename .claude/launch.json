@@ -5,25 +5,50 @@
       "name": "PHP Dev Server",
       "runtimeExecutable": "docker",
       "runtimeArgs": [
-        "run", "--rm",
-        "-p", "8081:8081",
-        "-v", "/Users/andrelademann/Development/nullzueins/bansin-com/.claude/worktrees/crazy-bhaskara-55e2ca:/var/www/html",
-        "-w", "/var/www/html",
+        "run",
+        "--rm",
+        "-p",
+        "8081:8081",
+        "-v",
+        "/Users/andrelademann/Development/nullzueins/bansin-com/.claude/worktrees/crazy-bhaskara-55e2ca:/var/www/html",
+        "-w",
+        "/var/www/html",
         "php:8.2-cli",
-        "php", "-S", "0.0.0.0:8081"
+        "php",
+        "-S",
+        "0.0.0.0:8081"
       ],
       "port": 8081
     },
     {
       "name": "Docker / Apache",
       "runtimeExecutable": "just",
-      "runtimeArgs": ["serve"],
+      "runtimeArgs": [
+        "serve"
+      ],
       "port": 8080
     },
     {
       "name": "Tailwind CSS Watch",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "css:watch"]
+      "runtimeArgs": [
+        "run",
+        "css:watch"
+      ]
+    },
+    {
+      "name": "Astro Cinematic",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4380"
+      ],
+      "port": 4380
     }
   ]
 }

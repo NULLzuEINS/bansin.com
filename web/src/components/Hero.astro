@@ -1,0 +1,92 @@
+---
+/**
+ * Hero: WebGL-Strandszene (scripts/scenes/hero.ts). Ohne JS/WebGL bleibt ein
+ * CSS-Verlauf als Poster stehen; alle Texte sind echtes, lesbares HTML.
+ */
+const captions = [
+  { at: 0.2, text: 'Wo der Wind nach Salz schmeckt' },
+  { at: 0.46, text: 'und der Strandhafer leise rauscht,' },
+  { at: 0.72, text: 'wartet Ihr Strandkorb.' },
+];
+---
+
+<section data-module="hero" data-load="eager" class="hero relative h-svh w-full overflow-hidden" aria-labelledby="hero-title">
+  <div class="hero-poster absolute inset-0" aria-hidden="true"></div>
+  <canvas data-hero-canvas class="absolute inset-0 block h-full w-full" aria-hidden="true"></canvas>
+
+  <div data-hero-curtain class="hero-curtain absolute inset-0 z-10 bg-foam" aria-hidden="true">
+    <span class="absolute left-[var(--gutter)] right-[var(--gutter)] top-1/2 h-px origin-left bg-deep/30"></span>
+  </div>
+
+  <div data-hero-titlewrap class="relative z-20 flex h-full flex-col items-center px-[var(--gutter)] pt-[17svh] text-center">
+    <p data-hero-intro class="eyebrow mb-6 text-deep/70">Usedom · Ostsee · Kaiserbad</p>
+    <h1 id="hero-title" data-hero-title class="display text-[clamp(5.5rem,24vw,24rem)] text-deep">Bansin</h1>
+    <p data-hero-intro class="mt-6 max-w-sm text-balance text-base leading-relaxed text-deep/80 md:text-lg">
+      Ferienwohnung in der Villa Cosima – fünf Minuten zu Fuß bis an die Ostsee.
+    </p>
+  </div>
+
+  <div class="hero-captions z-20" role="list" aria-label="Szenenbeschreibung">
+    {
+      captions.map((c) => (
+        <p role="listitem" data-caption data-at={c.at} class="display">
+          {c.text}
+        </p>
+      ))
+    }
+  </div>
+
+  <div data-hero-intro class="absolute inset-x-0 bottom-6 z-20 flex flex-col items-center gap-3 text-deep/70" aria-hidden="true">
+    <span class="eyebrow text-[0.6rem]">Scrollen</span>
+    <span class="scroll-line block h-12 w-px overflow-hidden bg-deep/20"><i class="block h-1/2 w-full bg-deep"></i></span>
+  </div>
+</section>
+
+<style>
+  .hero-poster {
+    background: linear-gradient(
+      to bottom,
+      #6aa3c5 0%,
+      #b9d3df 30%,
+      #f3dcc2 52%,
+      #5e8ea0 53%,
+      #1f5470 66%,
+      #8fb3b0 70%,
+      #e9d5b0 74%,
+      #cdb48a 100%
+    );
+  }
+  .hero-curtain { display: none; }
+  :global(html.motion) .hero-curtain { display: block; clip-path: inset(0 0 0 0); }
+
+  .hero-captions {
+    position: absolute;
+    inset-inline: var(--gutter);
+    bottom: 7rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25em 0.6em;
+    font-size: clamp(1.2rem, 2.4vw, 2rem);
+    color: var(--color-foam);
+    text-shadow: 0 2px 30px rgba(11, 36, 51, 0.45);
+  }
+  .hero-captions p { line-height: 1; }
+  /* Kino-Modus (JS + Bewegung): Untertitel erscheinen einzeln, groß, links */
+  :global(.hero--cinematic) .hero-captions { display: block; inset: auto var(--gutter) 18svh; }
+  :global(.hero--cinematic) .hero-captions p {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    max-width: 14ch;
+    font-size: clamp(2.6rem, 7vw, 7rem);
+    visibility: hidden;
+  }
+  :global(.hero--fallback) canvas { display: none; }
+
+  .scroll-line i { animation: scroll-hint 2.2s var(--ease-tide) infinite; }
+  @keyframes scroll-hint {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(200%); }
+  }
+</style>

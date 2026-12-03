@@ -1,0 +1,90 @@
+---
+/** Interaktiver 3D-Strandkorb (scripts/scenes/strandkorb-stage.ts). */
+const options = [
+  { key: 'ostseeblau', label: 'Ostseeblau', color: '#1f5f86' },
+  { key: 'klatschmohn', label: 'Klatschmohn', color: '#d9472f' },
+  { key: 'seegras', label: 'Seegras', color: '#5e7d4b' },
+  { key: 'sonnengelb', label: 'Sonnengelb', color: '#e3a72f' },
+];
+---
+
+<section
+  data-module="strandkorb reveal"
+  class="korb relative overflow-hidden bg-sand px-[var(--gutter)] py-[18vh]"
+  style="--stripe: #1f5f86"
+  aria-labelledby="korb-title"
+>
+  <div class="mx-auto grid max-w-[1600px] items-center gap-12 lg:grid-cols-[1fr_1.2fr]">
+    <div class="relative z-10">
+      <p class="eyebrow mb-6 text-sea">Seit den Zwanzigern</p>
+      <h2 id="korb-title" data-reveal="lines" class="display text-[clamp(3rem,7vw,7rem)] text-deep">
+        Ein Strandkorb ist ein <em class="korb-accent">Zuhause</em> auf Zeit.
+      </h2>
+      <p data-reveal="fade" class="mt-8 max-w-lg text-lg leading-relaxed text-deep/80">
+        Mitte der 1920er-Jahre durfte in Bansin als erstem deutschen Seebad frei gebadet werden. Die Badeanstalten verschwanden –
+        seitdem prägen Badeanzug und Strandkorb das Strandleben. Windgeschützt, mit Fußstützen und einem Verdeck, das man Richtung
+        Sonne kippen kann.
+      </p>
+
+      <fieldset data-reveal="fade" class="mt-10">
+        <legend class="eyebrow mb-4 text-deep/60">Stoff wählen</legend>
+        <div class="flex flex-wrap gap-3">
+          {
+            options.map((o, i) => (
+              <button
+                type="button"
+                data-stripe={o.key}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                class="stripe-btn group flex items-center gap-3 rounded-full border border-deep/15 bg-foam/60 py-2 pl-2 pr-4 text-sm font-medium text-deep transition-all hover:-translate-y-0.5 hover:border-deep/40"
+                style={`--c: ${o.color}`}
+              >
+                <span class="swatch h-7 w-7 rounded-full" aria-hidden="true" />
+                {o.label}
+              </button>
+            ))
+          }
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="relative">
+      <div
+        data-korb-stage
+        tabindex="0"
+        role="img"
+        aria-label="3D-Modell eines Strandkorbs. Mit Ziehen oder den Pfeiltasten drehen."
+        class="korb-stage relative aspect-square w-full cursor-grab touch-pan-y rounded-[2.5rem]"
+      >
+        <canvas data-korb-canvas class="absolute inset-0 block h-full w-full" aria-hidden="true"></canvas>
+        <svg class="korb-fallback absolute inset-[18%] hidden" viewBox="0 0 100 110" aria-hidden="true">
+          <path d="M10 108 V45 Q10 5 50 5 Q90 5 90 45 V108 Z" fill="#d8bf8f" />
+          <path d="M18 100 V48 Q18 15 50 15 Q82 15 82 48 V100 Z" fill="var(--stripe)" opacity="0.85" />
+        </svg>
+      </div>
+      <p class="mt-4 text-center text-xs text-deep/55" aria-hidden="true">Ziehen zum Drehen</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .korb-accent {
+    color: var(--stripe);
+    transition: color 0.8s var(--ease-swell);
+  }
+  .korb-stage {
+    background: radial-gradient(60% 55% at 50% 60%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 70%);
+  }
+  .korb-stage[data-dragging] { cursor: grabbing; }
+  .swatch {
+    background: repeating-linear-gradient(90deg, var(--c) 0 6px, #f4efe4 6px 12px);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    transition: transform 0.5s var(--ease-swell);
+  }
+  .stripe-btn[aria-pressed='true'] {
+    background: var(--color-deep);
+    color: var(--color-foam);
+    border-color: var(--color-deep);
+  }
+  .stripe-btn[aria-pressed='true'] .swatch { transform: rotate(90deg) scale(1.08); }
+  :global(.korb--fallback) .korb-fallback { display: block; }
+</style>

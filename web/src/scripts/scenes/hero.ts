@@ -1,0 +1,524 @@
+/**
+ * Hero: WebGL-Strandszene mit Theatre.js-Kamerafahrt, gescrubbt per ScrollTrigger.
+ *
+ * Aufbau: Himmelskuppel (GLSL) · Ostsee mit Gerstner-Wellen (GLSL) · Strand mit
+ * Dünenkamm (GLSL, Höhenfeld) · Strandhafer (instanced, Wind im Vertex-Shader) ·
+ * Bohlenweg durch den Dünenübergang · Seebrücke · Strandkörbe · Möwen.
+ *
+ * Performance: ein Draw-Call pro Element-Typ, Render-Loop nur bei Sichtbarkeit,
+ * FPS-Governor senkt die Pixel-Ratio, Budgets je Qualitätsstufe (env.ts).
+ */
+import * as THREE from 'three';
+import { getProject, types, type ISheet, type ISheetObject } from '@theatre/core';
+import { gsap, SplitText } from '../core/motion';
+import { detectQuality, qualityBudget, hasWebGL, isCoarsePointer, FpsGovernor } from '../core/env';
+import type { Mount } from '../core/app';
+import { buildCameraState, SEQUENCE_LENGTH } from '../theatre/camera-state';
+import { SHORE, sandHeight, rng } from './terrain';
+import { createStrandkorb, createContactShadow, disposeObject, STRIPES } from './strandkorb-model';
+import noise from './shaders/noise.glsl?raw';
+import oceanVert from './shaders/ocean.vert?raw';
+import oceanFrag from './shaders/ocean.frag?raw';
+import skyVert from './shaders/sky.vert?raw';
+import skyFrag from './shaders/sky.frag?raw';
+import sandVert from './shaders/sand.vert?raw';
+import sandFrag from './shaders/sand.frag?raw';
+import grassVert from './shaders/grass.vert?raw';
+import grassFrag from './shaders/grass.frag?raw';
+
+const withNoise = (src: string) => `${noise}\n${src}`;
+
+/* ---------------------------------- Theatre --------------------------------- */
+
+interface CamValues {
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+  fov: number;
+}
+let theatre: { sheet: ISheet; cam: ISheetObject<any> } | null = null;
+
+function getTheatre() {
+  if (theatre) return theatre;
+  const project = getProject('Bansin', { state: buildCameraState() });
+  const sheet = project.sheet('Hero');
+  const vec = (x: number, y: number, z: number) =>
+    types.compound({ x: types.number(x, { nudgeMultiplier: 0.1 }), y: types.number(y, { nudgeMultiplier: 0.1 }), z: types.number(z, { nudgeMultiplier: 0.1 }) });
+  const cam = sheet.object('Camera', {
+    position: vec(0, 3.3, 47),
+    target: vec(0, 3.1, 0),
+    fov: types.number(36, { range: [15, 80] }),
+  });
+  theatre = { sheet, cam };
+  return theatre;
+}
+
+/* --------------------------------- Szene ------------------------------------ */
+
+const PALETTE = {
+  zenith: '#4d92c4',
+  horizon: '#f2dfc9',
+  sun: '#ffd2a0',
+  deep: '#123f57',
+  shallow: '#5e9a93',
+  sand: '#f0d9ab',
+  wetSand: '#a98f6c',
+  ambient: '#e6e2d6',
+  grassBase: '#4c5a35',
+  grassTip: '#d3c98f',
+};
+
+function remapPlane(geo: THREE.PlaneGeometry, fx: (u: number) => number, fz: (v: number) => number) {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setX(i, fx(pos.getX(i) + 0.5));
+    pos.setZ(i, fz(pos.getZ(i) + 0.5));
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
+
+function bladeGeometry(): THREE.BufferGeometry {
+  // Spitz zulaufender Halm in 4 Segmenten, Höhe 0..1
+  const segs = 4;
+  const verts: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const y = i / segs;
+    const w = 0.5 * (1 - y) ** 0.8;
+    verts.push(-w, y, 0, w, y, 0);
+  }
+  for (let i = 0; i < segs; i++) {
+    const a = i * 2;
+    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+function createGrass(count: number, uniforms: Record<string, THREE.IUniform>) {
+  const rand = rng(7);
+  const base = bladeGeometry();
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.setAttribute('position', base.getAttribute('position'));
+  const offsets = new Float32Array(count * 3);
+  const params = new Float32Array(count * 4);
+  let n = 0;
+  let guard = 0;
+  while (n < count && guard++ < count * 20) {
+    const x = (rand() - 0.5) * 100;
+    const z = 21 + rand() * 32;
+    // Pfad im Dünenübergang frei lassen, Dichte am Kamm am höchsten
+    if (Math.abs(x) < 2.3 && z > 20) continue;
+    const ridge = Math.exp(-(((z - 32) / 7) ** 2));
+    if (rand() > 0.25 + ridge * 0.75) continue;
+    offsets.set([x, sandHeight(x, z) - 0.04, z], n * 3);
+    params.set([0.45 + rand() * 0.75, 0.035 + rand() * 0.03, rand() * Math.PI, rand() * 6.28], n * 4);
+    n++;
+  }
+  geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3));
+  geo.setAttribute('aParams', new THREE.InstancedBufferAttribute(params, 4));
+  geo.instanceCount = n;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: withNoise(grassVert),
+    fragmentShader: grassFrag,
+    side: THREE.DoubleSide,
+    uniforms: {
+      ...uniforms,
+      uWind: { value: 1 },
+      uBase: { value: new THREE.Color(PALETTE.grassBase) },
+      uTip: { value: new THREE.Color(PALETTE.grassTip) },
+    },
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+function createBoardwalk(): THREE.InstancedMesh {
+  const zs: number[] = [];
+  for (let z = 52; z > 21; z -= 0.34) zs.push(z);
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1.7, 0.05, 0.26),
+    new THREE.MeshStandardMaterial({ color: '#8f7656', roughness: 0.9 }),
+    zs.length,
+  );
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const rand = rng(3);
+  zs.forEach((z, i) => {
+    const h = Math.max(sandHeight(0, z), sandHeight(0, z + 0.3));
+    const slope = Math.atan2(sandHeight(0, z + 0.3) - sandHeight(0, z - 0.3), 0.6);
+    q.setFromEuler(new THREE.Euler(-slope, (rand() - 0.5) * 0.03, 0));
+    m.compose(new THREE.Vector3((rand() - 0.5) * 0.04, h + 0.05, z), q, new THREE.Vector3(1, 1, 1));
+    mesh.setMatrixAt(i, m);
+  });
+  return mesh;
+}
+
+function createPier(): THREE.Group {
+  const g = new THREE.Group();
+  const X = -26;
+  const deckY = 2.5;
+  const z0 = 18;
+  const z1 = -72;
+  const len = z0 - z1;
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#d8d0bf', roughness: 0.85 });
+  const pileMat = new THREE.MeshStandardMaterial({ color: '#4d3f33', roughness: 0.9 });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.6 });
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, len), deckMat);
+  deck.position.set(X, deckY, (z0 + z1) / 2);
+  g.add(deck);
+
+  const pileZs: number[] = [];
+  for (let z = z0 - 2; z > z1; z -= 5) pileZs.push(z);
+  const piles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.15, 6, 8), pileMat, pileZs.length * 2);
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1, 0.07), railMat, Math.ceil(len / 2.5) * 2);
+  const m = new THREE.Matrix4();
+  pileZs.forEach((z, i) => {
+    m.makeTranslation(X - 1.35, deckY - 3.1, z);
+    piles.setMatrixAt(i * 2, m);
+    m.makeTranslation(X + 1.35, deckY - 3.1, z);
+    piles.setMatrixAt(i * 2 + 1, m);
+  });
+  let p = 0;
+  for (let z = z0; z > z1; z -= 2.5) {
+    m.makeTranslation(X - 1.55, deckY + 0.6, z);
+    posts.setMatrixAt(p++, m);
+    m.makeTranslation(X + 1.55, deckY + 0.6, z);
+    posts.setMatrixAt(p++, m);
+  }
+  posts.count = p;
+  g.add(piles, posts);
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), railMat);
+    rail.position.set(X + side * 1.55, deckY + 1.1, (z0 + z1) / 2);
+    g.add(rail);
+  }
+  // Brückenkopf mit Pavillon
+  const head = new THREE.Mesh(new THREE.BoxGeometry(9, 0.36, 9), deckMat);
+  head.position.set(X, deckY, z1 - 3.5);
+  const pav = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.4, 3.2), railMat);
+  pav.position.set(X, deckY + 1.35, z1 - 4);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 4), new THREE.MeshStandardMaterial({ color: '#2f5e6e', roughness: 0.6 }));
+  roof.rotation.y = Math.PI / 4;
+  roof.position.set(X, deckY + 3.35, z1 - 4);
+  g.add(head, pav, roof);
+  return g;
+}
+
+interface Gull {
+  group: THREE.Group;
+  left: THREE.Mesh;
+  right: THREE.Mesh;
+  c: THREE.Vector3;
+  r: number;
+  w: number;
+  ph: number;
+}
+
+function createGulls(count: number): Gull[] {
+  const wing = new THREE.BufferGeometry();
+  // Flügel mit dunkler Spitze (Silbermöwe)
+  wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.12, 0, 0, -0.1, -0.55, 0, -0.04, -0.5, 0, 0.15, -0.98, 0, -0.2], 3));
+  const light = [0.92, 0.93, 0.94];
+  const dark = [0.16, 0.17, 0.18];
+  wing.setAttribute('color', new THREE.Float32BufferAttribute([...light, ...light, ...light, ...light, ...dark], 3));
+  wing.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
+  wing.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const bodyMat = new THREE.MeshLambertMaterial({ color: '#f4f4f2' });
+  const bodyGeo = new THREE.SphereGeometry(0.11, 10, 8);
+  const rand = rng(11);
+  return Array.from({ length: count }, () => {
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    body.scale.set(1, 0.85, 2.8);
+    const left = new THREE.Mesh(wing, mat);
+    const right = new THREE.Mesh(wing, mat);
+    right.scale.x = -1;
+    left.position.x = -0.06;
+    right.position.x = 0.06;
+    group.add(body, left, right);
+    group.scale.setScalar(0.9);
+    return {
+      group,
+      left,
+      right,
+      c: new THREE.Vector3(-12 + rand() * 24, 7 + rand() * 7, -4 + rand() * 18),
+      r: 6 + rand() * 12,
+      w: (0.12 + rand() * 0.12) * (rand() > 0.5 ? 1 : -1),
+      ph: rand() * 6.28,
+    };
+  });
+}
+
+/* --------------------------------- Mount ------------------------------------ */
+
+const mountHero: Mount = (el, { reduced }) => {
+  const canvas = el.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  const curtain = el.querySelector<HTMLElement>('[data-hero-curtain]');
+  const title = el.querySelector<HTMLElement>('[data-hero-title]');
+  const intro = el.querySelectorAll<HTMLElement>('[data-hero-intro]');
+  const captions = [...el.querySelectorAll<HTMLElement>('[data-caption]')];
+  const titleWrap = el.querySelector<HTMLElement>('[data-hero-titlewrap]');
+
+  const revealText = () => {
+    if (!title) return;
+    gsap.set([title, ...intro], { opacity: 1 });
+    const split = SplitText.create(title, { type: 'chars,lines', mask: 'lines', linesClass: 'split-line', aria: 'auto' });
+    const tl = gsap.timeline({ delay: 0.15 });
+    if (curtain) tl.to(curtain, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.8, ease: 'expo.inOut' }, 0);
+    tl.from(split.chars, { yPercent: 115, rotate: 6, duration: 1.6, stagger: 0.07, ease: 'expo.out' }, 0.55);
+    tl.from(intro, { opacity: 0, y: 24, duration: 1.2, stagger: 0.12, ease: 'power3.out' }, 1.0);
+  };
+
+  if (!canvas || !hasWebGL()) {
+    el.classList.add('hero--fallback');
+    if (!reduced) revealText();
+    else curtain?.remove();
+    return;
+  }
+
+  const tier = detectQuality();
+  const budget = qualityBudget[tier];
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: budget.antialias, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, budget.dpr));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 1200);
+
+  const sunDir = new THREE.Vector3(-0.32, 0.075, -1).normalize();
+  const shared = {
+    uTime: { value: 0 },
+    uSunDir: { value: sunDir },
+    uSunColor: { value: new THREE.Color(PALETTE.sun) },
+    uZenith: { value: new THREE.Color(PALETTE.zenith) },
+    uHorizon: { value: new THREE.Color(PALETTE.horizon) },
+    uFogDensity: { value: 0.0026 },
+    uShore: { value: SHORE },
+  };
+
+  // Himmel
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(900, 32, 16),
+    new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: withNoise(skyFrag), uniforms: shared, side: THREE.BackSide, depthWrite: false }),
+  );
+  sky.renderOrder = -1;
+  scene.add(sky);
+
+  // Ostsee – Vertices nahe der Kamera dichter
+  const oceanGeo = new THREE.PlaneGeometry(1, 1, budget.oceanSegments, budget.oceanSegments);
+  oceanGeo.rotateX(-Math.PI / 2);
+  remapPlane(
+    oceanGeo,
+    (u) => Math.sign(u - 0.5) * 420 * Math.abs(2 * u - 1) ** 2,
+    (v) => 34 - 760 * (1 - v) ** 2.2,
+  );
+  const ocean = new THREE.Mesh(
+    oceanGeo,
+    new THREE.ShaderMaterial({
+      vertexShader: withNoise(oceanVert),
+      fragmentShader: withNoise(oceanFrag),
+      uniforms: { ...shared, uDeep: { value: new THREE.Color(PALETTE.deep) }, uShallow: { value: new THREE.Color(PALETTE.shallow) } },
+    }),
+  );
+  ocean.frustumCulled = false;
+  scene.add(ocean);
+
+  // Strand + Dünen (Höhe im Vertex-Shader)
+  const sandSegX = tier === 'high' ? 260 : tier === 'medium' ? 180 : 120;
+  const sandGeo = new THREE.PlaneGeometry(1, 1, sandSegX, Math.round(sandSegX * 0.75));
+  sandGeo.rotateX(-Math.PI / 2);
+  remapPlane(
+    sandGeo,
+    (u) => Math.sign(u - 0.5) * 190 * Math.abs(2 * u - 1) ** 1.6,
+    (v) => 2 + 78 * v,
+  );
+  const sand = new THREE.Mesh(
+    sandGeo,
+    new THREE.ShaderMaterial({
+      vertexShader: withNoise(sandVert),
+      fragmentShader: withNoise(sandFrag),
+      uniforms: {
+        ...shared,
+        uSand: { value: new THREE.Color(PALETTE.sand) },
+        uWetSand: { value: new THREE.Color(PALETTE.wetSand) },
+        uSkyAmbient: { value: new THREE.Color(PALETTE.ambient) },
+      },
+    }),
+  );
+  sand.frustumCulled = false;
+  scene.add(sand);
+
+  scene.add(createGrass(budget.grass, shared));
+  scene.add(createBoardwalk());
+  scene.add(createPier());
+
+  // Licht für die Standard-Materialien (Strandkörbe, Seebrücke, Möwen)
+  scene.add(new THREE.HemisphereLight('#d6e6ee', '#ead7ae', 2.1));
+  const sun = new THREE.DirectionalLight(PALETTE.sun, 2.6);
+  sun.position.copy(sunDir).multiplyScalar(60);
+  scene.add(sun);
+
+  // Strandkörbe in lockeren Reihen, leicht zur See gedreht
+  const rand = rng(21);
+  const colors = Object.values(STRIPES);
+  const korbCount = tier === 'low' ? 6 : 11;
+  for (let i = 0; i < korbCount; i++) {
+    const x = -14 + (i % 6) * 4.6 + (rand() - 0.5) * 1.6;
+    const z = 13.5 + Math.floor(i / 6) * 3.8 + (rand() - 0.5) * 1.2;
+    const korb = createStrandkorb(colors[i % colors.length], tier !== 'low');
+    const y = sandHeight(x, z);
+    korb.position.set(x, y - 0.05, z);
+    // Seitlich zur Kamera gedreht, damit Verdeck und Streifen lesbar sind
+    korb.rotation.y = Math.PI + (i % 2 ? 1 : -1) * (0.7 + rand() * 0.5);
+    korb.scale.setScalar(1.15);
+    const shadow = createContactShadow();
+    shadow.position.set(x + 0.25, y + 0.02, z - 0.25);
+    scene.add(korb, shadow);
+  }
+
+  const gulls = createGulls(budget.gulls);
+  for (const g of gulls) scene.add(g.group);
+
+  /* ------------------------------ Kamera/Theatre ----------------------------- */
+  const { sheet, cam } = getTheatre();
+  let camValues = cam.value as CamValues;
+  const unsubscribe = cam.onValuesChange((v) => {
+    camValues = v as CamValues;
+  });
+
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  const lookAt = new THREE.Vector3();
+  const applyCamera = () => {
+    const { position: p, target: t, fov } = camValues;
+    pointer.x += (pointer.tx - pointer.x) * 0.05;
+    pointer.y += (pointer.ty - pointer.y) * 0.05;
+    camera.position.set(p.x + pointer.x * 0.8, p.y + pointer.y * 0.35, p.z);
+    lookAt.set(t.x + pointer.x * 0.4, t.y + pointer.y * 0.2, t.z);
+    camera.lookAt(lookAt);
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    sky.position.copy(camera.position);
+  };
+
+  /* --------------------------------- Größe ---------------------------------- */
+  const resize = () => {
+    const { clientWidth: w, clientHeight: h } = canvas.parentElement ?? canvas;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Hochformat: etwas mehr Bildwinkel, damit die Seebrücke im Bild bleibt
+    camera.zoom = w / h < 0.8 ? 0.72 : 1;
+    camera.updateProjectionMatrix();
+    if (reduced) renderFrame(0);
+  };
+
+  /* -------------------------------- Rendering -------------------------------- */
+  const tmp = new THREE.Vector3();
+  const renderFrame = (dt: number) => {
+    shared.uTime.value += dt;
+    const t = shared.uTime.value;
+    for (const g of gulls) {
+      const a = g.ph + t * g.w;
+      const pos = tmp.set(g.c.x + Math.cos(a) * g.r, g.c.y + Math.sin(t * 0.5 + g.ph) * 0.8, g.c.z + Math.sin(a) * g.r * 0.6);
+      const next = new THREE.Vector3(
+        g.c.x + Math.cos(a + 0.05 * Math.sign(g.w)) * g.r,
+        pos.y,
+        g.c.z + Math.sin(a + 0.05 * Math.sign(g.w)) * g.r * 0.6,
+      );
+      g.group.position.copy(pos);
+      g.group.lookAt(next);
+      g.group.rotateZ(-Math.sign(g.w) * 0.35);
+      const flapping = Math.max(0, Math.sin(t * 0.45 + g.ph));
+      const flap = Math.sin(t * 8.5 + g.ph) * 0.6 * flapping + 0.14;
+      g.left.rotation.z = flap;
+      g.right.rotation.z = -flap;
+    }
+    applyCamera();
+    renderer.render(scene, camera);
+  };
+
+  const governor = new FpsGovernor(renderer.getPixelRatio(), 0.75, (dpr) => {
+    renderer.setPixelRatio(dpr);
+    resize();
+  });
+
+  let visible = true;
+  let firstFrame = true;
+  const tick = (_time: number, deltaMs: number) => {
+    if (!visible || document.hidden) return;
+    renderFrame(Math.min(deltaMs / 1000, 0.05));
+    governor.tick();
+    if (firstFrame) {
+      firstFrame = false;
+      revealText();
+    }
+  };
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas.parentElement ?? canvas);
+  const io = new IntersectionObserver(([entry]) => {
+    visible = entry?.isIntersecting ?? true;
+  });
+  io.observe(el);
+
+  const onPointer = (e: PointerEvent) => {
+    pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.ty = -((e.clientY / window.innerHeight) * 2 - 1);
+  };
+  const pointerParallax = !reduced && !isCoarsePointer();
+  if (pointerParallax) window.addEventListener('pointermove', onPointer, { passive: true });
+
+  /* ------------------------------ Scroll-Choreo ------------------------------ */
+  if (reduced) {
+    // Ein ruhiges Standbild: Blick über den Dünenkamm auf Strand und Seebrücke.
+    sheet.sequence.position = 4.2;
+    camValues = cam.value as CamValues;
+    shared.uTime.value = 12;
+    curtain?.remove();
+    resize();
+  } else {
+    el.classList.add('hero--cinematic');
+    const proxy = { p: 0 };
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: el, start: 'top top', end: '+=280%', pin: true, scrub: 1.1, anticipatePin: 1 },
+    });
+    tl.to(proxy, { p: 1, duration: 1, onUpdate: () => void (sheet.sequence.position = proxy.p * SEQUENCE_LENGTH) }, 0);
+    if (titleWrap) tl.to(titleWrap, { yPercent: -40, opacity: 0, filter: 'blur(10px)', duration: 0.16, ease: 'power2.in' }, 0.04);
+    captions.forEach((cap, i) => {
+      const at = Number(cap.dataset.at ?? 0.25 + i * 0.25);
+      tl.fromTo(cap, { autoAlpha: 0, y: 50, filter: 'blur(12px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.07, ease: 'power3.out' }, at);
+      tl.to(cap, { autoAlpha: 0, y: -40, filter: 'blur(8px)', duration: 0.06, ease: 'power2.in' }, at + 0.17);
+    });
+    gsap.ticker.add(tick);
+    // Fallback, falls das erste Frame (z. B. Shader-Kompilierung) auf sich warten lässt
+    gsap.delayedCall(2.5, () => {
+      if (firstFrame) {
+        firstFrame = false;
+        revealText();
+      }
+    });
+  }
+
+  return () => {
+    gsap.ticker.remove(tick);
+    ro.disconnect();
+    io.disconnect();
+    window.removeEventListener('pointermove', onPointer);
+    unsubscribe();
+    disposeObject(scene);
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+};
+
+export default mountHero;
