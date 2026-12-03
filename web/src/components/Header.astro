@@ -1,0 +1,86 @@
+---
+import { site } from '../data/site';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  { href: '/', label: 'Start' },
+  { href: '/wohnung', label: 'Die Wohnung' },
+  { href: site.links.calendar, label: 'Belegung' },
+  { href: site.links.arrival, label: 'Anreise' },
+];
+---
+
+<header class="pointer-events-none fixed inset-x-0 top-0 z-50 px-[var(--gutter)] pt-4">
+  <div
+    class="pointer-events-auto mx-auto flex max-w-[1600px] items-center justify-between gap-4 rounded-full border border-white/40 bg-foam/70 py-2 pl-5 pr-2 shadow-[0_10px_40px_-20px_rgba(11,36,51,0.45)] backdrop-blur-xl"
+  >
+    <a href="/" class="group flex items-baseline gap-2" transition:name="brand" aria-label={`${site.name} ${site.place} – Startseite`}>
+      <span class="display text-2xl leading-none text-deep">{site.name}</span>
+      <span class="eyebrow hidden text-[0.6rem] text-sea sm:inline">{site.place}</span>
+    </a>
+
+    <nav aria-label="Hauptnavigation" class="hidden md:block">
+      <ul class="flex items-center gap-7 text-sm font-medium text-deep/80">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} class="link-underline py-1 hover:text-deep" aria-current={path === item.href ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-module="surf"
+        data-load="eager"
+        aria-pressed="false"
+        class="surf-toggle flex h-10 items-center gap-2 rounded-full px-3 text-xs font-semibold text-deep/80 transition-colors hover:bg-deep/5"
+      >
+        <span class="flex h-4 items-end gap-[3px]" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span class="hidden sm:inline">Meeresrauschen</span>
+        <span class="sr-only sm:hidden">Meeresrauschen</span>
+      </button>
+      <a
+        href={site.links.booking}
+        data-module="magnetic"
+        data-load="eager"
+        class="relative inline-flex h-10 items-center rounded-full bg-deep px-5 text-sm font-semibold text-foam transition-colors hover:bg-coral"
+      >
+        <span data-magnetic-label>Anfragen</span>
+      </a>
+    </div>
+  </div>
+  <nav aria-label="Mobile Navigation" class="pointer-events-auto mt-2 flex justify-center md:hidden">
+    <ul class="flex gap-5 rounded-full bg-foam/70 px-5 py-2 text-xs font-medium text-deep backdrop-blur-xl">
+      {nav.map((item) => (
+        <li><a href={item.href} aria-current={path === item.href ? 'page' : undefined}>{item.label}</a></li>
+      ))}
+    </ul>
+  </nav>
+</header>
+
+<style>
+  [aria-current='page'] { color: var(--color-coral); }
+  .surf-toggle i {
+    display: block;
+    width: 3px;
+    height: 30%;
+    border-radius: 2px;
+    background: currentColor;
+    transition: height 0.4s var(--ease-swell);
+  }
+  .surf-toggle[aria-pressed='true'] i { animation: eq 1.2s ease-in-out infinite; }
+  .surf-toggle[aria-pressed='true'] i:nth-child(2) { animation-delay: -0.3s; }
+  .surf-toggle[aria-pressed='true'] i:nth-child(3) { animation-delay: -0.6s; }
+  .surf-toggle[aria-pressed='true'] i:nth-child(4) { animation-delay: -0.9s; }
+  @keyframes eq {
+    0%, 100% { height: 25%; }
+    50% { height: 100%; }
+  }
+</style>

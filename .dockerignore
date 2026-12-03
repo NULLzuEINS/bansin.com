@@ -4,3 +4,6 @@ vendor/
 data/belegung.json
 nbproject
 .phpunit.result.cache
+
+# Astro-Frontend hat einen eigenen Build-Kontext
+web/

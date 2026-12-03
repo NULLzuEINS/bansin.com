@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, facts, amenities, priceTable } from '../data/site';
+---
+
+<Base title={`Die Wohnung · ${site.name} in ${site.place}`} description="43 m² im 1. Stock der Villa Cosima: Ausstattung, Preise und Lage der Ferienwohnung in Bansin.">
+  <section class="wohnung-hero relative overflow-hidden px-[var(--gutter)] pb-24 pt-[24vh]" data-module="reveal" aria-labelledby="w-title">
+    <div class="mx-auto max-w-[1600px]">
+      <p class="eyebrow mb-6 text-sea">{site.address.street} · {site.address.zip} {site.address.city}</p>
+      <h1 id="w-title" data-reveal="lines" class="display text-[clamp(4rem,14vw,14rem)] text-deep">Die Wohnung.</h1>
+      <p data-reveal="fade" class="mt-10 max-w-xl text-lg leading-relaxed text-deep/80">
+        Komfortable Ferienwohnung im ersten Stock der Villa Cosima, gebaut im Jahr 2000. Ein Schlafraum, ein Wohn-/Schlafraum,
+        Platz für bis zu vier Erwachsene – und der Strand ist nur fünf Minuten entfernt.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-[var(--gutter)] pb-24" data-module="counter reveal" aria-label="Eckdaten">
+    <dl class="mx-auto grid max-w-[1600px] grid-cols-2 gap-6 md:grid-cols-4">
+      {
+        facts.map((fact) => (
+          <div data-reveal="fade" class="rounded-[1.75rem] bg-sand p-6">
+            <dt class="text-sm text-deep/70">{fact.label}</dt>
+            <dd class="display mt-6 text-6xl text-deep tabular-nums">
+              <span data-count={fact.value}>{fact.value.toLocaleString('de-DE')}</span>
+              <span class="text-[0.4em] align-top">{fact.unit}</span>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section class="bg-deep px-[var(--gutter)] py-[16vh] text-foam" data-module="reveal" aria-labelledby="amen-title">
+    <div class="mx-auto max-w-[1600px]">
+      <h2 id="amen-title" data-reveal="lines" class="display mb-16 text-[clamp(3rem,7vw,6.5rem)]">Alles drum und dran.</h2>
+      <div class="grid gap-12 md:grid-cols-3">
+        {
+          Object.entries(amenities).map(([group, items]) => (
+            <div data-reveal="fade">
+              <h3 class="eyebrow mb-6 text-lagoon">{group}</h3>
+              <ul class="divide-y divide-foam/10 border-y border-foam/10">
+                {items.map((item) => (
+                  <li class="py-3 text-foam/85">{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="px-[var(--gutter)] py-[16vh]" data-module="reveal" aria-labelledby="price-title">
+    <div class="mx-auto grid max-w-[1600px] gap-12 lg:grid-cols-[1fr_1.3fr]">
+      <div>
+        <h2 id="price-title" data-reveal="lines" class="display text-[clamp(3rem,7vw,6.5rem)] text-deep">Preise pro Nacht.</h2>
+        <p data-reveal="fade" class="mt-6 max-w-sm text-deep/70">
+          Für die gesamte Wohnung. Freie Termine sehen Sie im
+          <a class="link-underline font-semibold text-deep" href={site.links.calendar}>Belegungskalender</a>.
+        </p>
+      </div>
+      <table data-reveal="fade" class="w-full border-collapse text-left">
+        <caption class="sr-only">Preise pro Übernachtung nach Zeitraum</caption>
+        <thead>
+          <tr class="eyebrow text-deep/50">
+            <th scope="col" class="pb-4 font-semibold">Zeitraum</th>
+            <th scope="col" class="pb-4 text-right font-semibold">Preis / Nacht</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            priceTable.map((row) => (
+              <tr class="border-t border-deep/15">
+                <td class="py-5 text-lg text-deep">{row.range}</td>
+                <td class="display py-5 text-right text-4xl text-deep tabular-nums">{row.price} €</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mx-auto mt-20 flex max-w-[1600px] justify-center">
+      <a
+        href={site.links.booking}
+        data-module="magnetic"
+        class="inline-flex h-16 items-center rounded-full bg-coral px-10 font-semibold text-foam transition-colors hover:bg-deep"
+      >
+        <span data-magnetic-label>Jetzt anfragen</span>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .wohnung-hero { background: linear-gradient(to bottom, #cfe2ea, var(--color-foam)); }
+</style>

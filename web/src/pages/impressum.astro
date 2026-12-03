@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+const l = site.landlord;
+---
+
+<Base title={`Impressum · ${site.name}`} description="Impressum der Ferienwohnung Villa Cosima in Bansin.">
+  <section class="px-[var(--gutter)] pb-[14vh] pt-[24vh]" data-module="reveal" aria-labelledby="imp-title">
+    <div class="mx-auto max-w-3xl">
+      <p class="eyebrow mb-6 text-sea">Rechtliches</p>
+      <h1 id="imp-title" data-reveal="lines" class="display text-[clamp(3.5rem,10vw,8rem)] text-deep">Impressum.</h1>
+
+      <dl data-reveal="fade" class="mt-14 grid gap-x-10 gap-y-8 text-deep/85 sm:grid-cols-[10rem_1fr]">
+        <dt class="eyebrow pt-1 text-deep/50">Angebot</dt>
+        <dd>Ferienwohnung „{site.name}“<br />{site.address.street}, {site.address.zip} {site.address.city}</dd>
+
+        <dt class="eyebrow pt-1 text-deep/50">Vermieter</dt>
+        <dd>
+          <address class="not-italic">
+            {l.name}<br />{l.street}<br />{l.zip} {l.city}
+          </address>
+        </dd>
+
+        <dt class="eyebrow pt-1 text-deep/50">Kontakt</dt>
+        <dd>
+          Telefon {l.phone}<br />Mobil {l.mobile}<br />
+          <a class="link-underline font-semibold text-deep" href={site.links.booking}>Nachricht über das Anfrageformular</a>
+        </dd>
+
+        <dt class="eyebrow pt-1 text-deep/50">Inhalt</dt>
+        <dd>{l.name}</dd>
+      </dl>
+    </div>
+  </section>
+</Base>

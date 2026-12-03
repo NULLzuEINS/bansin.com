@@ -80,4 +80,6 @@ Laravel erkennt das Schema über `HTTP_X_FORWARDED_PROTO` (konfiguriert via `Tru
 
 ## Netlify
 
-Es existiert ein veraltetes Netlify-Projekt (`bansin.netlify.app`), das an den Branch `master` gebunden ist und seit September 2024 nicht mehr deployt wurde. Kann ignoriert werden. Production läuft ausschließlich über Coolify + Docker.
+- **Demo des Astro-Frontends (`web/`):** Konfiguration in [`netlify.toml`](netlify.toml) (Base `web`, Build `npm run build`, Publish `dist`). Komplett statisch: Anfrageformular via Netlify Forms (ohne E-Mail-Benachrichtigung), Belegungskalender wird zur Build-Zeit erzeugt. Liefert `X-Robots-Tag: noindex`. Ist **keine** Production-Umgebung.
+- Das veraltete Netlify-Projekt `bansin.netlify.app` (Branch `master`, seit September 2024 ohne Deploy) ist davon unabhängig und kann ignoriert werden.
+- Production läuft ausschließlich über Coolify + Docker.

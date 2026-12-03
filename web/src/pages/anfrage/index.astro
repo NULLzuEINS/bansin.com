@@ -1,0 +1,96 @@
+---
+/**
+ * Anfrageformular – statisch, verarbeitet von Netlify Forms (Form-Detection
+ * beim Deploy). Ersetzt onlinereservierung.php + mailform.php.
+ * Funktioniert ohne JavaScript; `data-astro-reload` umgeht den ClientRouter,
+ * damit der POST als normaler Seitenwechsel an Netlify geht.
+ */
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+
+const field =
+  'mt-2 block w-full rounded-2xl border border-deep/15 bg-white/70 px-4 py-3 text-deep placeholder:text-deep/35 focus:border-sea focus:outline-none focus:ring-2 focus:ring-sea/30';
+const label = 'text-sm font-semibold text-deep';
+---
+
+<Base title={`Anfrage · ${site.name} in ${site.place}`} description="Unverbindliche Anfrage für die Ferienwohnung Villa Cosima in Bansin.">
+  <section class="req-hero px-[var(--gutter)] pb-[14vh] pt-[24vh]" data-module="reveal" aria-labelledby="req-title">
+    <div class="mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-[1fr_1.2fr]">
+      <div>
+        <p class="eyebrow mb-6 text-sea">Anfrage</p>
+        <h1 id="req-title" data-reveal="lines" class="display text-[clamp(3.5rem,10vw,9rem)] text-deep">Ab an die Ostsee.</h1>
+        <p data-reveal="fade" class="mt-10 max-w-md text-lg leading-relaxed text-deep/80">
+          Schreiben Sie uns Ihren Wunschtermin – wir melden uns mit Verfügbarkeit und Gesamtpreis. Freie Zeiträume sehen Sie im
+          <a class="link-underline font-semibold text-deep" href={site.links.calendar}>Belegungskalender</a>.
+        </p>
+        <p data-reveal="fade" role="note" class="mt-8 max-w-md rounded-2xl border border-coral/40 bg-coral/10 px-5 py-4 text-sm text-deep">
+          <strong>Demo-Version:</strong> Diese Seite ist eine Vorschau. Anfragen werden gespeichert, aber nicht bearbeitet –
+          für echte Buchungen nutzen Sie bitte <a class="link-underline font-semibold" href="https://www.bansin.com/onlinereservierung.php" rel="noopener">www.bansin.com</a>.
+        </p>
+      </div>
+
+      <form
+        name="anfrage"
+        method="POST"
+        action="/anfrage/danke"
+        data-netlify="true"
+        netlify-honeypot="bot-field"
+        data-astro-reload
+        data-reveal="fade"
+        class="grid gap-6 rounded-[2rem] bg-sand p-6 sm:grid-cols-2 sm:p-10"
+      >
+        <input type="hidden" name="form-name" value="anfrage" />
+        <p class="hidden">
+          <label>Bitte leer lassen: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+        </p>
+
+        <label class={`${label} sm:col-span-2`}>
+          Name
+          <input class={field} type="text" name="name" autocomplete="name" required />
+        </label>
+        <label class={label}>
+          E-Mail
+          <input class={field} type="email" name="email" autocomplete="email" required />
+        </label>
+        <label class={label}>
+          Telefon <span class="font-normal text-deep/50">(optional)</span>
+          <input class={field} type="tel" name="telefon" autocomplete="tel" />
+        </label>
+        <label class={label}>
+          Anreise
+          <input class={field} type="date" name="anreise" required />
+        </label>
+        <label class={label}>
+          Nächte
+          <input class={field} type="number" name="naechte" min="1" max="60" value="7" inputmode="numeric" required />
+        </label>
+        <label class={`${label} sm:col-span-2`}>
+          Personen
+          <select class={field} name="personen" required>
+            <option value="1">1 Person</option>
+            <option value="2" selected>2 Personen</option>
+            <option value="3">3 Personen</option>
+            <option value="4">4 Personen</option>
+          </select>
+        </label>
+        <label class={`${label} sm:col-span-2`}>
+          Nachricht <span class="font-normal text-deep/50">(optional)</span>
+          <textarea class={field} name="nachricht" rows="5" placeholder="Kinder, Haustiere, besondere Wünsche …"></textarea>
+        </label>
+        <p class="text-xs leading-relaxed text-deep/60 sm:col-span-2">
+          Ihre Angaben verwenden wir ausschließlich zur Beantwortung Ihrer Anfrage.
+        </p>
+        <button
+          type="submit"
+          class="inline-flex h-16 items-center justify-center rounded-full bg-coral px-10 font-semibold text-foam transition-colors hover:bg-deep sm:col-span-2 sm:justify-self-start"
+        >
+          Anfrage senden
+        </button>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .req-hero { background: linear-gradient(to bottom, #cfe2ea, var(--color-foam) 60%); }
+</style>

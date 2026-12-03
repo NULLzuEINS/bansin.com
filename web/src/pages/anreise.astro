@@ -1,0 +1,129 @@
+---
+/**
+ * Anreise – fasst die sechs alten PHP-Unterseiten (anreise-*.php) auf einer
+ * Seite mit Sprungankern zusammen. Veraltete Flugpläne und eingebettete
+ * Routenplaner-Formulare entfallen; stattdessen Deep-Links zu aktuellen Diensten.
+ */
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+
+const address = `${site.address.street}, ${site.address.zip} ${site.address.city}`;
+const mapsUrl = `https://www.openstreetmap.org/search?query=${encodeURIComponent(address)}`;
+
+const modes = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'bahn', label: 'Bahn' },
+  { id: 'bus', label: 'Bus' },
+  { id: 'flugzeug', label: 'Flugzeug' },
+  { id: 'schiff', label: 'Schiff' },
+];
+---
+
+<Base title={`Anreise · ${site.name} in ${site.place}`} description="So kommen Sie zur Villa Cosima in Bansin auf Usedom – mit Auto, Bahn, Bus, Flugzeug oder Schiff.">
+  <section class="arrival-hero px-[var(--gutter)] pb-16 pt-[24vh]" data-module="reveal" aria-labelledby="arr-title">
+    <div class="mx-auto max-w-[1600px]">
+      <p class="eyebrow mb-6 text-sea">Anreise</p>
+      <h1 id="arr-title" data-reveal="lines" class="display text-[clamp(3.5rem,12vw,12rem)] text-deep">Viele Wege führen ans Meer.</h1>
+      <p data-reveal="fade" class="mt-10 max-w-xl text-lg leading-relaxed text-deep/80">
+        Die Villa Cosima liegt in der {site.address.street} im Seebad {site.address.city} – mitten im Ort, fünf Minuten zu Fuß bis zum Strand.
+      </p>
+      <nav data-reveal="fade" aria-label="Anreise-Arten" class="mt-12">
+        <ul class="flex flex-wrap gap-3">
+          {
+            modes.map((m) => (
+              <li>
+                <a href={`#${m.id}`} class="inline-flex h-12 items-center rounded-full border border-deep/15 px-6 text-sm font-semibold text-deep transition-colors hover:bg-deep hover:text-foam">
+                  {m.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <div class="px-[var(--gutter)] pb-[14vh]" data-module="reveal">
+    <div class="mx-auto grid max-w-[1600px] gap-6 lg:grid-cols-2">
+      <section id="auto" data-reveal="fade" class="card lg:col-span-2" aria-labelledby="auto-title">
+        <h2 id="auto-title" class="display text-5xl text-deep">Mit dem Auto</h2>
+        <div class="mt-8 grid gap-10 md:grid-cols-2">
+          <div>
+            <h3 class="eyebrow mb-3 text-sea">Von Süden &amp; Berlin</h3>
+            <p>
+              Über die A 11 Richtung Stettin und die A 20 bis Pasewalk, weiter auf der B 109 nach Anklam. Alternativ ab Berlin über die
+              B 96 bis hinter Jarmen und dann über Gützkow auf die B 111 nach Wolgast.
+            </p>
+          </div>
+          <div>
+            <h3 class="eyebrow mb-3 text-sea">Von Westen &amp; Hamburg</h3>
+            <p>
+              Über die A 1 bis Lübeck und die A 20 Richtung Osten. Bei Jarmen oder Gützkow wechseln Sie auf die Bundesstraßen Richtung
+              Anklam bzw. Wolgast.
+            </p>
+          </div>
+          <div class="md:col-span-2">
+            <h3 class="eyebrow mb-3 text-sea">Auf die Insel</h3>
+            <p>
+              Für Bansin und den Süden Usedoms ist die Brücke bei <strong>Zecherin</strong> (B 110 ab Anklam) meist der kürzere Weg, der
+              Norden ist über <strong>Wolgast</strong> (B 111) besser erreichbar. Beide Brücken öffnen zu festen Zeiten für den
+              Schiffsverkehr – planen Sie in der Saison etwas Puffer ein.
+            </p>
+          </div>
+        </div>
+        <a class="link-underline mt-8 inline-block font-semibold text-deep" href={mapsUrl} rel="noopener">Adresse auf der Karte öffnen ↗</a>
+      </section>
+
+      <section id="bahn" data-reveal="fade" class="card" aria-labelledby="bahn-title">
+        <h2 id="bahn-title" class="display text-5xl text-deep">Mit der Bahn</h2>
+        <p class="mt-6">
+          Stressfrei auf die Sonneninsel: Die Usedomer Bäderbahn verbindet das Festland mit allen Kaiserbädern. Zielbahnhof ist
+          <strong>Seebad Bansin</strong> – von dort sind es nur wenige Minuten zu Fuß zur Villa Cosima.
+        </p>
+        <a class="link-underline mt-6 inline-block font-semibold text-deep" href="https://www.bahn.de" rel="noopener">Verbindung auf bahn.de suchen ↗</a>
+      </section>
+
+      <section id="bus" data-reveal="fade" class="card" aria-labelledby="bus-title">
+        <h2 id="bus-title" class="display text-5xl text-deep">Mit dem Bus</h2>
+        <p class="mt-6">
+          Fernbusse und Linienbusse verkehren regelmäßig zwischen Bansin und vielen Großstädten. Ein Blick in die aktuellen Fahrpläne
+          lohnt sich – vielleicht fährt auch aus Ihrer Nähe ein Bus direkt an die Ostsee.
+        </p>
+      </section>
+
+      <section id="flugzeug" data-reveal="fade" class="card" aria-labelledby="flug-title">
+        <h2 id="flug-title" class="display text-5xl text-deep">Mit dem Flugzeug</h2>
+        <p class="mt-6">
+          Der Flughafen <strong>Heringsdorf</strong> in Zirchow liegt im Süden der Insel und wird in der Saison von mehreren deutschen
+          Städten angeflogen. Auch Charter-, Rund- und Privatflüge sind möglich. Vom Flughafen geht es per Taxi oder Bus in wenigen
+          Minuten nach Bansin.
+        </p>
+      </section>
+
+      <section id="schiff" data-reveal="fade" class="card" aria-labelledby="schiff-title">
+        <h2 id="schiff-title" class="display text-5xl text-deep">Mit dem Schiff</h2>
+        <p class="mt-6">
+          Wer sich der Insel vom Wasser her nähert, findet an Achterwasser und Peenestrom zahlreiche Plätze zum Ankern. In der Saison
+          legen außerdem Ausflugsschiffe an der Seebrücke Bansin an.
+        </p>
+      </section>
+    </div>
+
+    <address data-reveal="fade" class="mx-auto mt-16 max-w-[1600px] not-italic text-deep/70">
+      <span class="eyebrow mb-2 block text-deep/50">Ziel fürs Navi</span>
+      {site.name} · {address}
+    </address>
+  </div>
+</Base>
+
+<style>
+  .arrival-hero { background: linear-gradient(to bottom, #cfe2ea, var(--color-foam)); }
+  .card {
+    scroll-margin-top: 7rem;
+    border-radius: 1.75rem;
+    background: var(--color-sand);
+    padding: clamp(1.75rem, 4vw, 3rem);
+    color: color-mix(in oklab, var(--color-deep) 85%, transparent);
+    line-height: 1.7;
+  }
+</style>

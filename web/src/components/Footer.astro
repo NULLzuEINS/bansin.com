@@ -1,0 +1,27 @@
+---
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="relative overflow-hidden bg-deep px-[var(--gutter)] pb-10 pt-24 text-foam">
+  <div class="mx-auto grid max-w-[1600px] gap-12 md:grid-cols-[2fr_1fr_1fr]">
+    <div>
+      <p class="display text-[clamp(3rem,9vw,8rem)] text-foam/95">Bis bald<br /><em class="text-lagoon">am Meer.</em></p>
+    </div>
+    <div class="text-sm leading-relaxed text-foam/70">
+      <p class="eyebrow mb-4 text-foam/50">Adresse</p>
+      <address class="not-italic">
+        {site.name}<br />{site.address.street}<br />{site.address.zip} {site.address.city}
+      </address>
+    </div>
+    <div class="text-sm text-foam/70">
+      <p class="eyebrow mb-4 text-foam/50">Mehr</p>
+      <ul class="space-y-2">
+        <li><a class="link-underline" href={site.links.calendar}>Belegungskalender</a></li>
+        <li><a class="link-underline" href={site.links.arrival}>Anreise</a></li>
+        <li><a class="link-underline" href={site.links.imprint}>Impressum</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="mx-auto mt-20 max-w-[1600px] border-t border-foam/10 pt-6 text-xs text-foam/40">© {year} {site.name} · {site.place} auf Usedom</p>
+</footer>

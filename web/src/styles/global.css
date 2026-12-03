@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource-variable/fraunces/full-italic.css";
+@import "@fontsource-variable/manrope/index.css";
+
+/* ------------------------------------------------------------------
+   Design-Tokens: Ostsee-Palette (Tiefsee, Gischt, Sand, Strandkorb-Rot)
+   ------------------------------------------------------------------ */
+@theme {
+  --color-deep: #0b2433;
+  --color-sea: #1d5c7a;
+  --color-lagoon: #5f9bb3;
+  --color-sky: #cfe2ea;
+  --color-foam: #f7f3ea;
+  --color-sand: #ecdfc6;
+  --color-dune: #cdb48a;
+  --color-grass: #7d8f5a;
+  --color-coral: #e2553b;
+  --color-ink: #10202a;
+
+  --font-display: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-tide: cubic-bezier(0.65, 0, 0.15, 1);
+  --ease-swell: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --gutter: clamp(1rem, 4vw, 3rem);
+  }
+  html {
+    background: var(--color-foam);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Lenis übernimmt das Scrollen – native Smooth-Scroll würde doppelt glätten */
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: clip; }
+
+  ::selection { background: var(--color-coral); color: var(--color-foam); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
+    letter-spacing: -0.035em;
+    line-height: 0.86;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  /* Zeilen-Masken für SplitText: verhindert sichtbare Unterlängen-Clipping */
+  .split-line { padding-bottom: 0.08em; margin-bottom: -0.08em; }
+
+  .link-underline {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.6s var(--ease-swell);
+  }
+  .link-underline:hover, .link-underline:focus-visible { background-size: 100% 1px; }
+}
+
+/* Film-Korn: sehr dezent, gibt den Flächen Materialität */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.07;
+  background-image: var(--grain-url);
+  animation: grain 0.9s steps(4) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -4%); }
+  75% { transform: translate(-1%, 3%); }
+}
+
+/* Astro View Transitions: Gezeiten-Wischer (Keyframes, genutzt in Base.astro) */
+@keyframes tide-out {
+  to { clip-path: inset(0 0 100% 0); filter: blur(6px); opacity: 0.6; }
+}
+@keyframes tide-in {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* Progressive Enhancement: Startzustände nur, wenn JS + Bewegung aktiv sind */
+html.motion [data-hero-title],
+html.motion [data-hero-intro] { opacity: 0; animation: failsafe-show 0.6s 4s forwards; }
+/* Sicherheitsnetz: falls das Hero-Modul nicht lädt, erscheint der Inhalt trotzdem */
+@keyframes failsafe-show { to { opacity: 1; } }
+
+/* ------------------------------------------------------------------
+   Reduced Motion: keine Pins, kein Korn, keine Übergänge
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .grain { display: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
