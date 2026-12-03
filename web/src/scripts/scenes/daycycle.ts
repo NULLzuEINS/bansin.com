@@ -222,7 +222,7 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     const { t, time } = state;
     const p = sample(t);
     const horizon = H * 0.54;
-    const shoreY = H * 0.8;
+    const shoreY = H * 0.74; // breiter Strand, Körbe stehen weit vom Wasser
     const night = smooth(0.8, 0.95, t) + (1 - smooth(0.0, 0.07, t)) * 0.6;
 
     // Himmel
@@ -273,18 +273,6 @@ const mountDaycycle: Mount = (el, { reduced }) => {
       ctx!.arc(moonX, moonY, H * 0.018, 0, Math.PI * 2);
       ctx!.fill();
     }
-
-    // Ferne Küste am Horizont: flache, dunstige Hügelkette
-    ctx!.fillStyle = css(mix(p.bottom, mix(p.seaBottom, hex('#3e4c5c'), 0.5), 0.55));
-    ctx!.beginPath();
-    ctx!.moveTo(0, horizon + 1);
-    for (let x = 0; x <= W; x += 8) {
-      const k = x / W;
-      const hh = (2.2 + Math.sin(k * 9) * 1.4 + Math.sin(k * 23 + 1.3) * 0.7 + Math.max(0, Math.sin(k * 4.2 - 0.6)) * 4) * (H / 900) * 2.2;
-      ctx!.lineTo(x, horizon - Math.max(0.6, hh * Math.min(1, k * 4)));
-    }
-    ctx!.lineTo(W, horizon + 1);
-    ctx!.fill();
 
     // Ostsee
     const sea = ctx!.createLinearGradient(0, horizon, 0, shoreY);
@@ -407,7 +395,7 @@ const mountDaycycle: Mount = (el, { reduced }) => {
 
     // Strandkörbe (Rückansicht, Blick Richtung See)
     for (const k of korbs) {
-      const baseY = shoreY + (H - shoreY) * (0.35 + k.s * 0.45);
+      const baseY = shoreY + (H - shoreY) * (0.5 + k.s * 0.4);
       drawKorb(W * k.x, baseY, k.s * (H / 900) * 1.6, k.n, p.light);
     }
 
