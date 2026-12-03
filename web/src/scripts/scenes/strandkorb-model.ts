@@ -29,7 +29,7 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
 function getWicker(): THREE.CanvasTexture {
   if (wickerTex) return wickerTex;
   const [c, ctx] = canvas(256, 256);
-  ctx.fillStyle = '#d9d6cf';
+  ctx.fillStyle = '#e6e4de';
   ctx.fillRect(0, 0, 256, 256);
   const rowH = 16;
   const cellW = 22;
@@ -37,9 +37,9 @@ function getWicker(): THREE.CanvasTexture {
     const offset = row % 2 ? cellW / 2 : 0;
     for (let x = -cellW; x < 256 + cellW; x += cellW) {
       const g = ctx.createLinearGradient(0, row * rowH, 0, row * rowH + rowH);
-      g.addColorStop(0, '#cfcbc2');
+      g.addColorStop(0, '#dcd9d1');
       g.addColorStop(0.45, '#ffffff');
-      g.addColorStop(1, '#b3aea3');
+      g.addColorStop(1, '#c4c0b6');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.roundRect(x + offset + 1, row * rowH + 1.5, cellW - 2, rowH - 3, 6);
@@ -106,12 +106,18 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
   const group = new THREE.Group() as Strandkorb;
   const seg = detail ? 4 : 2;
 
+  // Weißes Geflecht: ein leichter Eigenleuchtanteil (über die Geflecht-Textur,
+  // damit die Struktur erhalten bleibt) hält die Körbe auch im Gegenlicht
+  // strahlend weiß statt grau.
   const wicker = new THREE.MeshStandardMaterial({
     map: getWicker(),
     bumpMap: getWicker(),
-    bumpScale: 1.2,
-    roughness: 0.82,
-    color: '#f7f5f0',
+    bumpScale: 0.8,
+    roughness: 0.78,
+    color: '#ffffff',
+    emissive: '#ffffff',
+    emissiveMap: getWicker(),
+    emissiveIntensity: 0.32,
   });
   const fabric = new THREE.MeshStandardMaterial({ map: getStripes(stripeColor), roughness: 0.9 });
   const fabricArc = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.BackSide });
@@ -167,7 +173,7 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
   for (const side of [-1, 1]) {
     const cap = new THREE.CircleGeometry(r, detail ? 20 : 10, 0, arcLen);
     cap.rotateY(Math.PI / 2);
-    const m = add(cap, new THREE.MeshStandardMaterial({ map: getWicker(), color: '#f2efe8', roughness: 0.85, side: THREE.DoubleSide }), side * 0.65, 1.25, 0);
+    const m = add(cap, new THREE.MeshStandardMaterial({ map: getWicker(), color: '#ffffff', emissive: '#ffffff', emissiveMap: getWicker(), emissiveIntensity: 0.32, roughness: 0.8, side: THREE.DoubleSide }), side * 0.65, 1.25, 0);
     m.scale.setScalar(1);
   }
 
