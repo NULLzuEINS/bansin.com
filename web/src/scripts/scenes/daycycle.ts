@@ -91,7 +91,7 @@ const mountDaycycle: Mount = (el, { reduced }) => {
   function drawKorb(x: number, y: number, s: number, stripe: string, light: number, sky: RGB) {
     const w = 46 * s;
     const h = 62 * s;
-    const wicker = mix(hex('#3a2f26'), hex('#d8bf8f'), light);
+    const wicker = mix(hex('#34363a'), hex('#efede7'), light); // weißes Korbgeflecht
     const shade = mix(wicker, hex('#1a1410'), 0.35);
     ctx!.save();
     ctx!.translate(x, y);
@@ -280,14 +280,9 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     ctx!.quadraticCurveTo(pier0.x + (pier1.x - pier0.x) * 0.55, pier1.y + (pier0.y - pier1.y) * 0.18, pier1.x, pier1.y);
     ctx!.lineWidth = 3;
     ctx!.stroke();
-    // Pavillon am Brückenkopf
+    // Brückenkopf: verbreiterte, offene Plattform (keine Aufbauten)
     ctx!.fillStyle = css(pierCol);
-    ctx!.fillRect(pier1.x - 7, pier1.y - 7, 14, 6);
-    ctx!.beginPath();
-    ctx!.moveTo(pier1.x - 9, pier1.y - 7);
-    ctx!.lineTo(pier1.x, pier1.y - 13);
-    ctx!.lineTo(pier1.x + 9, pier1.y - 7);
-    ctx!.fill();
+    ctx!.fillRect(pier1.x - 8, pier1.y - 1.5, 16, 2.5);
 
     // Strand + Brandungssaum
     const sandG = ctx!.createLinearGradient(0, shoreY, 0, H);

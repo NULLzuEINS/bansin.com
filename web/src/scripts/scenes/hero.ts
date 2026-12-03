@@ -158,6 +158,33 @@ function createBoardwalk(): THREE.InstancedMesh {
   return mesh;
 }
 
+/** Planken quer zur Laufrichtung mit Fugen und leichter Verwitterung. */
+function plankTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const rand = rng(11);
+  const plank = 256 / 16;
+  for (let i = 0; i < 16; i++) {
+    const v = 196 + Math.floor(rand() * 22);
+    ctx.fillStyle = `rgb(${v},${v - 8},${v - 22})`;
+    ctx.fillRect(0, i * plank, 64, plank);
+    ctx.fillStyle = 'rgba(60,48,36,0.55)'; // Fuge
+    ctx.fillRect(0, i * plank + plank - 2, 64, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Seebrücke Bansin: schlanker Steg auf Holzpfählen ohne Aufbauten, weißes
+ * Geländer mit Laternen, am Ende ein breiterer Brückenkopf mit tiefer
+ * liegendem Schiffsanleger. Wiederholte Teile sind InstancedMeshes.
+ */
 function createPier(): THREE.Group {
   const g = new THREE.Group();
   const X = -26;
@@ -165,48 +192,160 @@ function createPier(): THREE.Group {
   const z0 = 18;
   const z1 = -72;
   const len = z0 - z1;
-  const deckMat = new THREE.MeshStandardMaterial({ color: '#d8d0bf', roughness: 0.85 });
-  const pileMat = new THREE.MeshStandardMaterial({ color: '#4d3f33', roughness: 0.9 });
-  const railMat = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.6 });
+  const halfW = 1.6;
 
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, len), deckMat);
+  const deckTex = plankTexture();
+  deckTex.repeat.set(1, len / 4);
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#efe7d8', map: deckTex, roughness: 0.88 });
+  const pileMat = new THREE.MeshStandardMaterial({ color: '#4d3f33', roughness: 0.9 });
+  const beamMat = new THREE.MeshStandardMaterial({ color: '#5e4d3d', roughness: 0.85 });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.55 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: '#2c3a40', roughness: 0.5, metalness: 0.4 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffe2a6', emissiveIntensity: 0.7, roughness: 0.3 });
+
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const one = new THREE.Vector3(1, 1, 1);
+  const put = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, rz = 0, ry = 0) => {
+    q.setFromEuler(new THREE.Euler(0, ry, rz));
+    m.compose(new THREE.Vector3(x, y, z), q, one);
+    mesh.setMatrixAt(i, m);
+  };
+
+  // Laufsteg mit Randbohlen
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2, 0.22, len), deckMat);
   deck.position.set(X, deckY, (z0 + z1) / 2);
   g.add(deck);
+  for (const side of [-1, 1]) {
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, len), railMat);
+    fascia.position.set(X + side * (halfW + 0.04), deckY - 0.04, (z0 + z1) / 2);
+    const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, len), beamMat);
+    stringer.position.set(X + side * (halfW - 0.3), deckY - 0.26, (z0 + z1) / 2);
+    g.add(fascia, stringer);
+  }
 
-  const pileZs: number[] = [];
-  for (let z = z0 - 2; z > z1; z -= 5) pileZs.push(z);
-  const piles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.15, 6, 8), pileMat, pileZs.length * 2);
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1, 0.07), railMat, Math.ceil(len / 2.5) * 2);
-  const m = new THREE.Matrix4();
-  pileZs.forEach((z, i) => {
-    m.makeTranslation(X - 1.35, deckY - 3.1, z);
-    piles.setMatrixAt(i * 2, m);
-    m.makeTranslation(X + 1.35, deckY - 3.1, z);
-    piles.setMatrixAt(i * 2 + 1, m);
+  // Pfahljoche: zwei Pfähle, Querholm und Andreaskreuz je Joch
+  const rows: number[] = [];
+  for (let z = z0 - 2; z > z1 + 1; z -= 5) rows.push(z);
+  const pileX = halfW - 0.25;
+  const braceH = 1.7;
+  const braceLen = Math.hypot(pileX * 2, braceH);
+  const braceAng = Math.atan2(braceH, pileX * 2);
+  const piles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.17, 6, 8), pileMat, rows.length * 2 + 16);
+  const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(halfW * 2 + 0.3, 0.2, 0.26), beamMat, rows.length);
+  const braces = new THREE.InstancedMesh(new THREE.BoxGeometry(braceLen, 0.09, 0.09), beamMat, rows.length * 2);
+  let pi = 0;
+  rows.forEach((z, i) => {
+    put(piles, pi++, X - pileX, deckY - 3.1, z);
+    put(piles, pi++, X + pileX, deckY - 3.1, z);
+    put(caps, i, X, deckY - 0.48, z);
+    put(braces, i * 2, X, deckY - 0.6 - braceH / 2, z + 0.12, braceAng);
+    put(braces, i * 2 + 1, X, deckY - 0.6 - braceH / 2, z - 0.12, -braceAng);
   });
+
+  // Geländer: Pfosten, Handlauf, Mittelholm
+  const postCount = Math.ceil(len / 2.5) * 2;
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), railMat, postCount + 40);
   let p = 0;
   for (let z = z0; z > z1; z -= 2.5) {
-    m.makeTranslation(X - 1.55, deckY + 0.6, z);
-    posts.setMatrixAt(p++, m);
-    m.makeTranslation(X + 1.55, deckY + 0.6, z);
-    posts.setMatrixAt(p++, m);
+    put(posts, p++, X - halfW + 0.05, deckY + 0.6, z);
+    put(posts, p++, X + halfW - 0.05, deckY + 0.6, z);
+  }
+  for (const side of [-1, 1]) {
+    for (const [y, h] of [[1.12, 0.1], [0.62, 0.06]] as const) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, len), railMat);
+      rail.position.set(X + side * (halfW - 0.05), deckY + y, (z0 + z1) / 2);
+      g.add(rail);
+    }
+  }
+
+  // Laternen wechselseitig alle 10 m
+  const lampZs: { x: number; z: number }[] = [];
+  let alt = -1;
+  for (let z = z0 - 4; z > z1 + 2; z -= 10) {
+    lampZs.push({ x: X + alt * (halfW - 0.05), z });
+    alt *= -1;
+  }
+  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 3.2, 8), lampMat, lampZs.length + 4);
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 8), glowMat, lampZs.length + 4);
+  const hats = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.18, 8), lampMat, lampZs.length + 4);
+  const addLamp = (i: number, x: number, z: number) => {
+    put(poles, i, x, deckY + 1.6, z);
+    put(heads, i, x, deckY + 3.32, z);
+    put(hats, i, x, deckY + 3.52, z);
+  };
+  lampZs.forEach((l, i) => addLamp(i, l.x, l.z));
+
+  // Brückenkopf: T-förmig verbreitert, offen – keine Aufbauten
+  const headW = 11;
+  const headD = 6;
+  const headZ = z1 - headD / 2;
+  const headTex = plankTexture();
+  headTex.repeat.set(headW / 3.2, headD / 4);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(headW, 0.22, headD), new THREE.MeshStandardMaterial({ color: '#efe7d8', map: headTex, roughness: 0.88 }));
+  head.position.set(X, deckY, headZ);
+  g.add(head);
+  for (const [w, d, x, z] of [
+    [headW, 0.09, X, headZ - headD / 2 + 0.05], // seeseitig
+    [headW / 2 - halfW, 0.09, X - (headW / 2 + halfW) / 2, headZ + headD / 2 - 0.05], // landseitig links
+    [headW / 2 - halfW, 0.09, X + (headW / 2 + halfW) / 2, headZ + headD / 2 - 0.05], // landseitig rechts
+    [0.09, headD, X - headW / 2 + 0.05, headZ],
+    [0.09, headD, X + headW / 2 - 0.05, headZ],
+  ] as const) {
+    for (const [y, h] of [[1.12, 0.1], [0.62, 0.06]] as const) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), railMat);
+      rail.position.set(x, deckY + y, z);
+      g.add(rail);
+    }
+  }
+  // Pfosten rund um den Kopf
+  for (let x = -headW / 2; x <= headW / 2 + 0.01; x += 2.2) put(posts, p++, X + x, deckY + 0.6, headZ - headD / 2 + 0.05);
+  for (let z = -headD / 2 + 2; z <= headD / 2; z += 2) {
+    put(posts, p++, X - headW / 2 + 0.05, deckY + 0.6, headZ + z);
+    put(posts, p++, X + headW / 2 - 0.05, deckY + 0.6, headZ + z);
   }
   posts.count = p;
-  g.add(piles, posts);
-  for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), railMat);
-    rail.position.set(X + side * 1.55, deckY + 1.1, (z0 + z1) / 2);
-    g.add(rail);
+  // Pfähle unter dem Kopf
+  for (const dx of [-headW / 2 + 0.4, -1.8, 1.8, headW / 2 - 0.4]) {
+    for (const dz of [-headD / 2 + 0.4, headD / 2 - 0.4]) put(piles, pi++, X + dx, deckY - 3.1, headZ + dz);
   }
-  // Brückenkopf mit Pavillon
-  const head = new THREE.Mesh(new THREE.BoxGeometry(9, 0.36, 9), deckMat);
-  head.position.set(X, deckY, z1 - 3.5);
-  const pav = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.4, 3.2), railMat);
-  pav.position.set(X, deckY + 1.35, z1 - 4);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 4), new THREE.MeshStandardMaterial({ color: '#2f5e6e', roughness: 0.6 }));
-  roof.rotation.y = Math.PI / 4;
-  roof.position.set(X, deckY + 3.35, z1 - 4);
-  g.add(head, pav, roof);
+  // Laternen an den Ecken des Kopfes
+  let li = lampZs.length;
+  addLamp(li++, X - headW / 2 + 0.05, headZ - headD / 2 + 0.05);
+  addLamp(li++, X + headW / 2 - 0.05, headZ - headD / 2 + 0.05);
+  poles.count = heads.count = hats.count = li;
+
+  // Schiffsanleger: tiefer liegende Plattform seeseitig mit Pollern und Treppe
+  const landY = deckY - 1.05;
+  const landZ = headZ - headD / 2 - 1.3;
+  const landing = new THREE.Mesh(new THREE.BoxGeometry(headW - 2, 0.22, 2.6), deckMat);
+  landing.position.set(X, landY, landZ);
+  g.add(landing);
+  for (const dx of [-headW / 2 + 1.4, 0, headW / 2 - 1.4]) put(piles, pi++, X + dx, landY - 2.6, landZ - 1.0);
+  piles.count = pi;
+  const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.15, 0.4, 10), lampMat, 3);
+  [-3, 0, 3].forEach((dx, i) => put(bollards, i, X + dx, landY + 0.3, landZ - 1.0));
+  for (let s = 0; s < 4; s++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.4), deckMat);
+    step.position.set(X + headW / 2 - 2.2, deckY - 0.26 * (s + 1), headZ - headD / 2 - 0.2 - s * 0.32);
+    g.add(step);
+  }
+
+  // Bänke auf dem Brückenkopf
+  const benchMat = new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 0.75 });
+  const benches = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.1, 0.5), benchMat, 4);
+  const backs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.45, 0.08), benchMat, 4);
+  [
+    [-3.2, -1.4],
+    [3.2, -1.4],
+    [-3.2, 1.6],
+    [3.2, 1.6],
+  ].forEach(([dx, dz], i) => {
+    put(benches, i, X + dx!, deckY + 0.55, headZ + dz!);
+    put(backs, i, X + dx!, deckY + 0.85, headZ + dz! - 0.24);
+  });
+
+  g.add(piles, caps, braces, posts, poles, heads, hats, bollards, benches, backs);
   return g;
 }
 

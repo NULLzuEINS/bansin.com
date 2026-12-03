@@ -25,11 +25,11 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')!];
 }
 
-/** Korbgeflecht: versetzte Flechtreihen mit Licht/Schatten je Strang. */
+/** Korbgeflecht in Weiß (wie die Strandkörbe in Bansin): versetzte Flechtreihen mit Licht/Schatten je Strang. */
 function getWicker(): THREE.CanvasTexture {
   if (wickerTex) return wickerTex;
   const [c, ctx] = canvas(256, 256);
-  ctx.fillStyle = '#c9ab78';
+  ctx.fillStyle = '#d9d6cf';
   ctx.fillRect(0, 0, 256, 256);
   const rowH = 16;
   const cellW = 22;
@@ -37,9 +37,9 @@ function getWicker(): THREE.CanvasTexture {
     const offset = row % 2 ? cellW / 2 : 0;
     for (let x = -cellW; x < 256 + cellW; x += cellW) {
       const g = ctx.createLinearGradient(0, row * rowH, 0, row * rowH + rowH);
-      g.addColorStop(0, '#b8996a');
-      g.addColorStop(0.45, '#f6e6c4');
-      g.addColorStop(1, '#9c7f52');
+      g.addColorStop(0, '#cfcbc2');
+      g.addColorStop(0.45, '#ffffff');
+      g.addColorStop(1, '#b3aea3');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.roundRect(x + offset + 1, row * rowH + 1.5, cellW - 2, rowH - 3, 6);
@@ -47,8 +47,8 @@ function getWicker(): THREE.CanvasTexture {
     }
   }
   // Senkrechte Staken, die das Geflecht durchziehen
-  ctx.globalAlpha = 0.25;
-  ctx.fillStyle = '#6d5636';
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = '#7c776c';
   for (let x = 0; x < 256; x += cellW / 2) ctx.fillRect(x, 0, 1, 256);
   ctx.globalAlpha = 1;
   wickerTex = new THREE.CanvasTexture(c);
@@ -111,7 +111,7 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
     bumpMap: getWicker(),
     bumpScale: 1.2,
     roughness: 0.82,
-    color: '#f0e2c4',
+    color: '#f7f5f0',
   });
   const fabric = new THREE.MeshStandardMaterial({ map: getStripes(stripeColor), roughness: 0.9 });
   const fabricArc = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.BackSide });
@@ -167,7 +167,7 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
   for (const side of [-1, 1]) {
     const cap = new THREE.CircleGeometry(r, detail ? 20 : 10, 0, arcLen);
     cap.rotateY(Math.PI / 2);
-    const m = add(cap, new THREE.MeshStandardMaterial({ map: getWicker(), color: '#e8d6b2', roughness: 0.85, side: THREE.DoubleSide }), side * 0.65, 1.25, 0);
+    const m = add(cap, new THREE.MeshStandardMaterial({ map: getWicker(), color: '#f2efe8', roughness: 0.85, side: THREE.DoubleSide }), side * 0.65, 1.25, 0);
     m.scale.setScalar(1);
   }
 
