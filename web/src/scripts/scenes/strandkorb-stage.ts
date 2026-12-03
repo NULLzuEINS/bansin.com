@@ -41,7 +41,7 @@ const mountStage: Mount = (el, { reduced }) => {
   scene.add(sun, new THREE.HemisphereLight('#dfeef5', '#e6d2aa', 0.9));
 
   const pivot = new THREE.Group();
-  const korb = createStrandkorb(STRIPES.ostseeblau, true);
+  const korb = createStrandkorb(STRIPES.ostseeblau, true, 'MS 18');
   korb.position.y = 0;
   const shadow = createContactShadow(2.6);
   shadow.position.y = 0.005;

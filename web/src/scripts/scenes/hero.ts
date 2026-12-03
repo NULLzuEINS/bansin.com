@@ -349,6 +349,158 @@ function createPier(): THREE.Group {
   return g;
 }
 
+/**
+ * Kleines Fischerboot, wie sie vor Bansin auf Reede liegen: Holzrumpf in
+ * Rotbraun, weißes Ruderhaus, Mast mit Markierungsflaggen. Der Rumpf entsteht
+ * durch Verformen einer unterteilten Box (spitzer Bug, Kiel, Sprung).
+ */
+function createFishingBoat(): THREE.Group {
+  const g = new THREE.Group();
+  const L = 5.2;
+  const B = 1.9;
+  const H = 1.0;
+  const hullGeo = new THREE.BoxGeometry(L, H, B, 14, 5, 4);
+  const pos = hullGeo.attributes.position as THREE.BufferAttribute;
+  const colors: number[] = [];
+  const cTop = new THREE.Color('#3b2a1d');
+  const cSide = new THREE.Color('#b45a26');
+  const cBottom = new THREE.Color('#5a261a');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const u = v.x / (L / 2); // -1 Heck … +1 Bug
+    const h = (v.y + H / 2) / H; // 0 Kiel … 1 Deck
+    let wf = 1 - Math.max(0, u) ** 1.6 * 0.97 - Math.max(0, -u) ** 3 * 0.25;
+    wf *= 0.35 + 0.65 * Math.sqrt(h); // V-förmiger Querschnitt
+    v.z *= wf;
+    v.y += Math.max(0, u) ** 2 * 0.45 + Math.max(0, -u) ** 2 * 0.12; // Sprung
+    pos.setXYZ(i, v.x, v.y, v.z);
+    const c = h > 0.92 ? cTop : h < 0.32 ? cBottom : cSide;
+    colors.push(c.r, c.g, c.b);
+  }
+  hullGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  hullGeo.computeVertexNormals();
+  const hull = new THREE.Mesh(hullGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+  hull.position.y = 0.15;
+  g.add(hull);
+
+  const white = new THREE.MeshStandardMaterial({ color: '#f3f1ea', roughness: 0.5 });
+  const woodTrim = new THREE.MeshStandardMaterial({ color: '#c98f45', roughness: 0.55 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#2b3236', roughness: 0.4 });
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
+  // Ruderhaus mit Fenstern und Holzdach
+  add(new THREE.BoxGeometry(1.2, 1.0, 1.1), white, -0.7, 1.15, 0);
+  add(new THREE.BoxGeometry(1.4, 0.1, 1.3), woodTrim, -0.7, 1.7, 0);
+  add(new THREE.BoxGeometry(0.02, 0.38, 0.8), dark, -0.09, 1.3, 0);
+  for (const side of [-1, 1]) add(new THREE.BoxGeometry(0.8, 0.34, 0.02), dark, -0.7, 1.3, side * 0.56);
+  // Mast mit Flaggen
+  add(new THREE.CylinderGeometry(0.035, 0.045, 2.6, 6), dark, 0.9, 1.75, 0);
+  add(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 5), dark, 0.9, 2.4, 0).rotation.z = Math.PI / 2.4;
+  const flagMat = new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.8, side: THREE.DoubleSide });
+  add(new THREE.PlaneGeometry(0.34, 0.24), flagMat, 1.07, 2.84, 0);
+  const red = new THREE.MeshStandardMaterial({ color: '#c8352a', roughness: 0.8, side: THREE.DoubleSide });
+  add(new THREE.PlaneGeometry(0.26, 0.16), red, -0.38, 2.05, 0).rotation.y = Math.PI / 2;
+  // Bordwand-Scheuerleiste
+  for (const side of [-1, 1]) add(new THREE.BoxGeometry(L * 0.72, 0.07, 0.05), woodTrim, -0.35, 0.62, side * (B / 2 - 0.02));
+  return g;
+}
+
+/**
+ * Buhnen: Reihen dicht gesetzter Holzpfähle quer zum Strand, die vom Sand
+ * weit ins flache Wasser laufen – mit Möwen, die auf den Pfahlköpfen rasten.
+ */
+function createGroynes(): THREE.Group {
+  const g = new THREE.Group();
+  const rand = rng(31);
+  const lines = [16, -13];
+  const zFrom = SHORE + 7;
+  const zTo = -30;
+  const step = 0.42;
+  const perLine = Math.ceil((zFrom - zTo) / step);
+  const posts = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.11, 0.13, 2.4, 7),
+    new THREE.MeshStandardMaterial({ color: '#3a2e24', roughness: 0.95 }),
+    lines.length * perLine,
+  );
+  const gullBody = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 8, 6),
+    new THREE.MeshStandardMaterial({ color: '#fbfbf8', roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.15 }),
+    24,
+  );
+  const gullWing = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: '#9aa3a8', roughness: 0.7 }), 24);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const v = new THREE.Vector3();
+  let i = 0;
+  let gi = 0;
+  for (const x of lines) {
+    for (let z = zFrom; z > zTo; z -= step) {
+      const ground = Math.max(sandHeight(x, z), 0);
+      const top = Math.max(ground + 0.35, 0.42) + (rand() - 0.5) * 0.12;
+      q.setFromEuler(new THREE.Euler((rand() - 0.5) * 0.06, 0, (rand() - 0.5) * 0.06));
+      m.compose(v.set(x + (rand() - 0.5) * 0.06, top - 1.2, z), q, new THREE.Vector3(1, 1, 1));
+      posts.setMatrixAt(i++, m);
+      // Rastende Möwen auf einzelnen Pfählen im Wasser
+      if (z < SHORE && gi < 24 && rand() < 0.14) {
+        const yaw = rand() * Math.PI * 2;
+        q.setFromEuler(new THREE.Euler(0, yaw, 0));
+        m.compose(v.set(x, top + 0.12, z), q, new THREE.Vector3(0.11, 0.1, 0.22));
+        gullBody.setMatrixAt(gi, m);
+        m.compose(v.set(x, top + 0.17, z), q, new THREE.Vector3(0.1, 0.05, 0.2));
+        gullWing.setMatrixAt(gi, m);
+        gi++;
+      }
+    }
+  }
+  posts.count = i;
+  gullBody.count = gullWing.count = gi;
+  g.add(posts, gullBody, gullWing);
+  return g;
+}
+
+interface Boat {
+  group: THREE.Group;
+  x: number;
+  z: number;
+  ph: number;
+  yaw: number;
+}
+
+function createBoats(): { boats: Boat[]; posts: THREE.InstancedMesh } {
+  const spots = [
+    { x: 9, z: -3, yaw: 0.5 },
+    { x: -6, z: -17, yaw: -0.35 },
+  ];
+  const boats = spots.map((p, i) => {
+    const group = createFishingBoat();
+    group.position.set(p.x, 0, p.z);
+    group.rotation.y = p.yaw;
+    return { group, x: p.x, z: p.z, ph: i * 2.1, yaw: p.yaw };
+  });
+  // Verwitterte Festmacher-Pfähle im Wasser
+  const postSpots = [
+    [5.5, -1],
+    [12.5, -6],
+    [-3, -13],
+  ];
+  const posts = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.15, 0.19, 2.4, 8),
+    new THREE.MeshStandardMaterial({ color: '#3e3226', roughness: 0.95 }),
+    postSpots.length,
+  );
+  const m = new THREE.Matrix4();
+  postSpots.forEach(([x, z], i) => {
+    m.makeTranslation(x!, -0.25, z!); // ragt knapp einen Meter aus dem Wasser
+    posts.setMatrixAt(i, m);
+  });
+  return { boats, posts };
+}
+
 interface Gull {
   group: THREE.Group;
   left: THREE.Mesh;
@@ -512,7 +664,7 @@ const mountHero: Mount = (el, { reduced }) => {
   for (let i = 0; i < korbCount; i++) {
     const x = -14 + (i % 6) * 4.6 + (rand() - 0.5) * 1.6;
     const z = 13.5 + Math.floor(i / 6) * 3.8 + (rand() - 0.5) * 1.2;
-    const korb = createStrandkorb(colors[i % colors.length], tier !== 'low');
+    const korb = createStrandkorb(colors[i % colors.length], tier !== 'low', `MS ${48 + i}`);
     const y = sandHeight(x, z);
     korb.position.set(x, y - 0.05, z);
     // Seitlich zur Kamera gedreht, damit Verdeck und Streifen lesbar sind
@@ -522,6 +674,11 @@ const mountHero: Mount = (el, { reduced }) => {
     shadow.position.set(x + 0.25, y + 0.02, z - 0.25);
     scene.add(korb, shadow);
   }
+
+  const { boats, posts: mooringPosts } = createBoats();
+  for (const b of boats) scene.add(b.group);
+  scene.add(mooringPosts);
+  scene.add(createGroynes());
 
   const gulls = createGulls(budget.gulls);
   for (const g of gulls) scene.add(g.group);
@@ -565,6 +722,13 @@ const mountHero: Mount = (el, { reduced }) => {
   const renderFrame = (dt: number) => {
     shared.uTime.value += dt;
     const t = shared.uTime.value;
+    // Boote dümpeln sanft auf der Dünung
+    for (const b of boats) {
+      b.group.position.y = Math.sin(t * 1.1 + b.ph) * 0.09 + Math.sin(t * 0.63 + b.ph * 1.7) * 0.05;
+      b.group.rotation.x = Math.sin(t * 0.9 + b.ph) * 0.035;
+      b.group.rotation.z = Math.sin(t * 0.7 + b.ph * 0.5) * 0.025;
+      b.group.rotation.y = b.yaw + Math.sin(t * 0.13 + b.ph) * 0.06;
+    }
     for (const g of gulls) {
       const a = g.ph + t * g.w;
       const pos = tmp.set(g.c.x + Math.cos(a) * g.r, g.c.y + Math.sin(t * 0.5 + g.ph) * 0.8, g.c.z + Math.sin(a) * g.r * 0.6);

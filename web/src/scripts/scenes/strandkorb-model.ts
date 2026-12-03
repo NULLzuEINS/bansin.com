@@ -98,11 +98,28 @@ export function getContactShadow(): THREE.CanvasTexture {
   return shadowTex;
 }
 
+/** Korbnummer wie am Strand: schwarze Schablonenschrift auf weißem Geflecht. */
+function numberTexture(label: string): THREE.CanvasTexture {
+  const [c, ctx] = canvas(256, 96);
+  ctx.fillStyle = '#16181a';
+  ctx.font = '700 64px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 128, 52, 236);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export interface Strandkorb extends THREE.Group {
   userData: { setStripe: (color: string) => void };
 }
 
-export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detail = true): Strandkorb {
+/**
+ * @param number Korbnummer (z. B. "MS 57"), steht auf der Rückseite – leer = ohne.
+ */
+export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detail = true, number = ''): Strandkorb {
   const group = new THREE.Group() as Strandkorb;
   const seg = detail ? 4 : 2;
 
@@ -120,6 +137,7 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
     emissiveIntensity: 0.32,
   });
   const fabric = new THREE.MeshStandardMaterial({ map: getStripes(stripeColor), roughness: 0.9 });
+  const fabricSide = new THREE.MeshStandardMaterial({ map: getStripes(stripeColor), roughness: 0.9, side: THREE.DoubleSide });
   const fabricArc = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.BackSide });
   const setArcMap = (color: string) => {
     const t = getStripes(color).clone();
@@ -131,7 +149,8 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
     fabricArc.needsUpdate = true;
   };
   setArcMap(stripeColor);
-  const wood = new THREE.MeshStandardMaterial({ color: '#7a5a3a', roughness: 0.7 });
+  // Braune Holzstreben (Rahmen, Leisten) wie bei den Bansiner Körben
+  const wood = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.65 });
 
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
     const m = new THREE.Mesh(geo, mat);
@@ -140,46 +159,118 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
     return m;
   };
 
-  // Unterteil, Seitenwände, Rückwand
-  add(new RoundedBoxGeometry(1.3, 0.5, 0.9, seg, 0.04), wicker, 0, 0.25, 0);
-  add(new RoundedBoxGeometry(0.09, 0.75, 0.82, seg, 0.03), wicker, -0.605, 0.875, 0);
-  add(new RoundedBoxGeometry(0.09, 0.75, 0.82, seg, 0.03), wicker, 0.605, 0.875, 0);
-  add(new RoundedBoxGeometry(1.3, 0.75, 0.09, seg, 0.03), wicker, 0, 0.875, -0.41);
+  /*
+   * Form eines Ostsee-Strandkorbs (Bansin): kastenförmiger Korpus mit
+   * senkrechten, bis zum Boden geschlossenen Seitenwänden, gerader Rückwand,
+   * stark gerundeter hinterer Dachkante und waagerechtem Dach, das vorn
+   * gerade abschließt. Profil liegt in (Tiefe, Höhe); Tiefe −D/2 = hinten.
+   */
+  const W = 1.3; // Breite
+  const D = 0.9; // Tiefe
+  const HT = 1.62; // Gesamthöhe
+  const R = 0.42; // Radius der hinteren Dachrundung
+  const T = 0.07; // Wandstärke
+  const back = -D / 2;
+  const front = D / 2;
+  const cz = back + R; // Mittelpunkt der Rundung (Tiefe)
+  const cy = HT - R; // Mittelpunkt der Rundung (Höhe)
+  const curveSegs = detail ? 14 : 7;
+
+  /** Extrudiert ein Profil quer über die Breite (Profil-x → Welt-z). */
+  const across = (shape: THREE.Shape, depth: number, mat: THREE.Material, x: number) => {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: curveSegs });
+    geo.rotateY(-Math.PI / 2); // Profil-x → Welt-z, Extrusion → −x
+    return add(geo, mat, x, 0, 0);
+  };
+
+  // Seitenwände: volle Höhe, hintere obere Ecke gerundet
+  const sideShape = new THREE.Shape();
+  sideShape.moveTo(back, 0);
+  sideShape.lineTo(front, 0);
+  sideShape.lineTo(front, HT);
+  sideShape.lineTo(cz, HT);
+  sideShape.absarc(cz, cy, R, Math.PI / 2, Math.PI, false);
+  sideShape.lineTo(back, 0);
+  across(sideShape, T, wicker, W / 2);
+  across(sideShape, T, wicker, -W / 2 + T);
+
+  // Rückwand + Rundung + Dach als ein Schalenprofil
+  const shell = new THREE.Shape();
+  shell.moveTo(back, 0.5);
+  shell.lineTo(back, cy);
+  shell.absarc(cz, cy, R, Math.PI, Math.PI / 2, true);
+  shell.lineTo(front, HT);
+  shell.lineTo(front, HT - T);
+  shell.lineTo(cz, HT - T);
+  shell.absarc(cz, cy, R - T, Math.PI / 2, Math.PI, false);
+  shell.lineTo(back + T, 0.5);
+  shell.closePath();
+  across(shell, W - 2 * T, wicker, W / 2 - T);
+
+  // Sitzkasten
+  add(new RoundedBoxGeometry(W, 0.5, D, seg, 0.03), wicker, 0, 0.25, 0);
 
   // Holzleisten unten + Sitzkante
-  add(new THREE.BoxGeometry(1.34, 0.06, 0.06), wood, 0, 0.03, 0.43);
-  add(new THREE.BoxGeometry(1.34, 0.06, 0.06), wood, 0, 0.03, -0.43);
-  add(new THREE.BoxGeometry(1.32, 0.05, 0.05), wood, 0, 0.5, 0.44);
+  add(new THREE.BoxGeometry(W + 0.04, 0.06, 0.06), wood, 0, 0.03, front - 0.02);
+  add(new THREE.BoxGeometry(W + 0.04, 0.06, 0.06), wood, 0, 0.03, back + 0.02);
+  add(new THREE.BoxGeometry(W - 0.12, 0.05, 0.05), wood, 0, 0.5, front - 0.01);
 
-  // Polster & gestreifte Innenflächen
-  add(new RoundedBoxGeometry(1.12, 0.09, 0.66, seg, 0.03), fabric, 0, 0.545, 0.06);
-  const backInner = add(new THREE.PlaneGeometry(1.12, 0.72), fabric, 0, 0.88, -0.36);
-  backInner.rotation.y = 0;
+  // Gestreifter Stoff innen: Polster, Rückwand, Dachrundung, Dach, Seiten
+  const inW = W - 2 * T - 0.01;
+  add(new RoundedBoxGeometry(inW - 0.02, 0.09, D - 0.24, seg, 0.03), fabric, 0, 0.545, 0.06);
+  add(new THREE.PlaneGeometry(inW, cy - 0.55), fabric, 0, (cy + 0.55) / 2, back + T + 0.006);
+  const arcGeo = new THREE.CylinderGeometry(R - T - 0.006, R - T - 0.006, inW, detail ? 20 : 10, 1, true, Math.PI, Math.PI / 2);
+  arcGeo.rotateZ(-Math.PI / 2);
+  add(arcGeo, fabricArc, 0, cy, cz);
+  const roofIn = add(new THREE.PlaneGeometry(inW, front - cz), fabric, 0, HT - T - 0.006, (front + cz) / 2);
+  roofIn.rotation.x = Math.PI / 2;
+  const sideIn = new THREE.Shape();
+  sideIn.moveTo(back + T, 0.55);
+  sideIn.lineTo(front, 0.55);
+  sideIn.lineTo(front, HT - T);
+  sideIn.lineTo(cz, HT - T);
+  sideIn.absarc(cz, cy, R - T, Math.PI / 2, Math.PI, false);
+  sideIn.lineTo(back + T, 0.55);
   for (const side of [-1, 1]) {
-    const p = add(new THREE.PlaneGeometry(0.78, 0.72), fabric, side * 0.555, 0.88, 0);
-    p.rotation.y = -side * (Math.PI / 2);
+    const geo = new THREE.ShapeGeometry(sideIn, curveSegs);
+    geo.rotateY(-Math.PI / 2);
+    add(geo, fabricSide, side * (W / 2 - T - 0.006), 0, 0);
   }
 
-  // Verdeck: Viertelbogen über Rücken und Kopf, außen Geflecht, innen Stoff
-  const r = 0.46;
-  const arcLen = (3 * Math.PI) / 4;
-  const hoodGeo = new THREE.CylinderGeometry(r, r, 1.3, detail ? 28 : 14, 1, true, Math.PI, arcLen);
-  hoodGeo.rotateZ(-Math.PI / 2);
-  add(hoodGeo, wicker, 0, 1.25, 0);
-  const innerGeo = new THREE.CylinderGeometry(r - 0.03, r - 0.03, 1.22, detail ? 28 : 14, 1, true, Math.PI, arcLen);
-  innerGeo.rotateZ(-Math.PI / 2);
-  add(innerGeo, fabricArc, 0, 1.25, 0);
-  // Verdeck-Seitenwangen
+  // Braune Holzrahmen: vordere Kanten der Seitenwände und Dachvorderkante
   for (const side of [-1, 1]) {
-    const cap = new THREE.CircleGeometry(r, detail ? 20 : 10, 0, arcLen);
-    cap.rotateY(Math.PI / 2);
-    const m = add(cap, new THREE.MeshStandardMaterial({ map: getWicker(), color: '#ffffff', emissive: '#ffffff', emissiveMap: getWicker(), emissiveIntensity: 0.32, roughness: 0.8, side: THREE.DoubleSide }), side * 0.65, 1.25, 0);
-    m.scale.setScalar(1);
+    add(new THREE.BoxGeometry(T + 0.02, HT, 0.05), wood, side * (W / 2 - T / 2), HT / 2, front + 0.005);
   }
+  add(new THREE.BoxGeometry(W + 0.02, 0.07, 0.06), wood, 0, HT - 0.035, front + 0.005);
 
-  // Ausgezogene Fußstützen
+  // Ausgezogene Fußstützen mit braunem Lattenrahmen vorn
   for (const side of [-1, 1]) {
-    add(new RoundedBoxGeometry(0.5, 0.22, 0.5, seg, 0.03), wicker, side * 0.31, 0.14, 0.62);
+    add(new RoundedBoxGeometry(0.5, 0.22, 0.5, seg, 0.03), wicker, side * 0.31, 0.14, front + 0.17);
+    for (const dx of [-0.21, -0.07, 0.07, 0.21]) add(new THREE.BoxGeometry(0.045, 0.22, 0.03), wood, side * 0.31 + dx, 0.14, front + 0.43);
+    add(new THREE.BoxGeometry(0.5, 0.04, 0.035), wood, side * 0.31, 0.26, front + 0.43);
+  }
+  // Senkrechte Latten unter der Sitzkante
+  for (let x = -0.5; x <= 0.51; x += 0.2) add(new THREE.BoxGeometry(0.05, 0.44, 0.03), wood, x, 0.25, front + 0.015);
+
+  // Wimpel (rot) an der vorderen Dachecke
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.36, 5), wood, W / 2 - 0.06, HT + 0.18, front - 0.06);
+  const flagShape = new THREE.Shape();
+  flagShape.moveTo(0, 0);
+  flagShape.lineTo(0.2, -0.05);
+  flagShape.lineTo(0, -0.1);
+  flagShape.closePath();
+  const flagMat = new THREE.MeshStandardMaterial({ color: '#d63a2a', roughness: 0.8, side: THREE.DoubleSide });
+  add(new THREE.ShapeGeometry(flagShape), flagMat, W / 2 - 0.055, HT + 0.35, front - 0.06);
+
+  // Korbnummer auf dem Rücken, unterhalb der Rundung
+  if (number) {
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.36),
+      new THREE.MeshStandardMaterial({ map: numberTexture(number), transparent: true, roughness: 0.9, depthWrite: false }),
+    );
+    label.position.set(0, (cy + 0.5) / 2 + 0.05, back - 0.004);
+    label.rotation.y = Math.PI;
+    group.add(label);
   }
 
   group.traverse((o) => {
@@ -187,8 +278,8 @@ export function createStrandkorb(stripeColor: string = STRIPES.ostseeblau, detai
   });
 
   group.userData.setStripe = (color: string) => {
-    fabric.map = getStripes(color);
-    fabric.needsUpdate = true;
+    fabric.map = fabricSide.map = getStripes(color);
+    fabric.needsUpdate = fabricSide.needsUpdate = true;
     setArcMap(color);
   };
   return group;
