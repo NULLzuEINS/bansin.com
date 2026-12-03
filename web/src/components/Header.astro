@@ -4,6 +4,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   { href: '/', label: 'Start' },
   { href: '/wohnung', label: 'Die Wohnung' },
+  { href: site.links.calendar, label: 'Belegung' },
+  { href: site.links.arrival, label: 'Anreise' },
 ];
 ---
 
@@ -27,9 +29,6 @@ const nav = [
             </li>
           ))
         }
-        <li>
-          <a href={site.links.arrival} class="link-underline py-1 hover:text-deep" rel="noopener">Anreise</a>
-        </li>
       </ul>
     </nav>
 
@@ -62,7 +61,6 @@ const nav = [
       {nav.map((item) => (
         <li><a href={item.href} aria-current={path === item.href ? 'page' : undefined}>{item.label}</a></li>
       ))}
-      <li><a href={site.links.arrival} rel="noopener">Anreise</a></li>
     </ul>
   </nav>
 </header>

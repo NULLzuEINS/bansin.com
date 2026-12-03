@@ -1,0 +1,185 @@
+---
+/**
+ * Belegungskalender & Saisonpreise – vollständig zur Build-Zeit gerendert.
+ * Belegungsdaten kommen (falls erreichbar) aus src/data/belegung.ts; sonst zeigt
+ * der Kalender nur die Preis-Zeiträume.
+ */
+import Base from '../layouts/Base.astro';
+import { site, priceTable, priceFor } from '../data/site';
+import { loadBelegung, MONTH_KEYS, BELEGUNG_SOURCE, type DayStatus } from '../data/belegung';
+
+const belegung = await loadBelegung();
+
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const STATUS_LABEL: Record<DayStatus | 'unknown', string> = {
+  free: 'frei',
+  reserved: 'belegt',
+  arrival_only: 'nur Anreise möglich',
+  departure_only: 'nur Abreise möglich',
+  unknown: 'Belegung unbekannt',
+};
+
+/** Preisstufe → CSS-Klasse (Farbton steigt mit dem Preis). */
+const tiers: number[] = [...new Set(priceTable.map((p) => p.price))].sort((a, b) => a - b);
+const tierClass = (price: number) => `tier-${tiers.indexOf(price)}`;
+
+// Zwölf Monate ab dem Build-Monat.
+const start = new Date();
+const months = Array.from({ length: 12 }, (_, i) => {
+  const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth(); // 0-basiert
+  const daysIn = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lead = (d.getUTCDay() + 6) % 7; // Montag = 0
+  const cells: ({ day: number; price: number; status: DayStatus | 'unknown' } | null)[] = Array(lead).fill(null);
+  for (let day = 1; day <= daysIn; day++) {
+    const status = belegung?.years[year]?.[MONTH_KEYS[month]!]?.[day] ?? 'unknown';
+    cells.push({ day, price: priceFor(month + 1, day), status });
+  }
+  while (cells.length % 7) cells.push(null);
+  const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+  return { year, month, weeks };
+});
+
+const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Berlin' });
+---
+
+<Base title={`Belegung & Preise · ${site.name} in ${site.place}`} description="Saisonpreise und Belegungskalender der Ferienwohnung Villa Cosima in Bansin auf Usedom.">
+  <section class="cal-hero px-[var(--gutter)] pb-20 pt-[24vh]" data-module="reveal" aria-labelledby="cal-title">
+    <div class="mx-auto max-w-[1600px]">
+      <p class="eyebrow mb-6 text-sea">Preise · Belegung</p>
+      <h1 id="cal-title" data-reveal="lines" class="display text-[clamp(3.5rem,12vw,12rem)] text-deep">Wann darf's sein?</h1>
+      <p data-reveal="fade" class="mt-10 max-w-xl text-lg leading-relaxed text-deep/80">
+        Ein fairer Preis pro Nacht für die ganze Wohnung – gestaffelt nach Saison. Wählen Sie Ihren Zeitraum und schicken Sie uns
+        eine unverbindliche Anfrage.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-[var(--gutter)] pb-16" data-module="reveal" aria-labelledby="tiers-title">
+    <div class="mx-auto max-w-[1600px]">
+      <h2 id="tiers-title" class="sr-only">Preise pro Nacht</h2>
+      <ul data-reveal="fade" class="flex flex-wrap gap-3">
+        {
+          priceTable.map((row) => (
+            <li class={`${tierClass(row.price)} flex items-baseline gap-3 rounded-full px-5 py-3`}>
+              <span class="text-sm">{row.range}</span>
+              <strong class="display text-2xl tabular-nums">{row.price} €</strong>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="px-[var(--gutter)] pb-[14vh]" data-module="reveal" aria-labelledby="months-title">
+    <div class="mx-auto max-w-[1600px]">
+      <div class="mb-10 flex flex-wrap items-end justify-between gap-6">
+        <h2 id="months-title" data-reveal="lines" class="display text-[clamp(2.5rem,6vw,5rem)] text-deep">Die nächsten zwölf Monate.</h2>
+        {
+          belegung ? (
+            <ul class="legend flex flex-wrap gap-5 text-sm text-deep/80" aria-label="Legende">
+              <li><i class="day tier-2" />frei</li>
+              <li><i class="day tier-2 reserved" />belegt</li>
+              <li><i class="day tier-2 arrival_only" />nur Anreise</li>
+              <li><i class="day tier-2 departure_only" />nur Abreise</li>
+            </ul>
+          ) : (
+            <p role="note" class="max-w-md rounded-2xl bg-sand px-5 py-4 text-sm text-deep/80">
+              Die aktuelle Belegung ist gerade nicht abrufbar. Der Kalender zeigt deshalb nur die Saisonpreise –
+              <a class="link-underline font-semibold text-deep" href={site.links.booking}>fragen Sie Ihren Wunschtermin einfach an</a>.
+            </p>
+          )
+        }
+      </div>
+
+      <div class="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {
+          months.map(({ year, month, weeks }) => (
+            <table data-reveal="fade" class="month w-full border-separate text-center">
+              <caption class="eyebrow mb-3 text-left text-deep">
+                {MONTHS[month]} {year}
+              </caption>
+              <thead>
+                <tr>
+                  {WEEKDAYS.map((wd) => (
+                    <th scope="col" class="pb-2 text-xs font-medium text-deep/50">
+                      <abbr title={wd}>{wd}</abbr>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {weeks.map((week) => (
+                  <tr>
+                    {week.map((cell) =>
+                      cell ? (
+                        <td
+                          class={`day ${tierClass(cell.price)} ${cell.status}`}
+                          aria-label={`${cell.day}. ${MONTHS[month]}: ${cell.price} € pro Nacht${belegung ? `, ${STATUS_LABEL[cell.status]}` : ''}`}
+                        >
+                          {cell.day}
+                        </td>
+                      ) : (
+                        <td aria-hidden="true" />
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))
+        }
+      </div>
+
+      <p class="mt-12 text-xs text-deep/50">
+        {
+          belegung ? (
+            <>Belegung Stand {fmt.format(belegung.updated)} · Quelle: <a class="link-underline" href={BELEGUNG_SOURCE} rel="noopener">ostsee-ferienwohnungen.de</a></>
+          ) : (
+            <>Preise gelten pro Nacht für die gesamte Wohnung.</>
+          )
+        }
+      </p>
+
+      <div class="mt-16 flex justify-center">
+        <a href={site.links.booking} data-module="magnetic" class="inline-flex h-16 items-center rounded-full bg-coral px-10 font-semibold text-foam transition-colors hover:bg-deep">
+          <span data-magnetic-label>Wunschtermin anfragen</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .cal-hero { background: linear-gradient(to bottom, #cfe2ea, var(--color-foam)); }
+
+  /* Preisstufen: von hellem Sand (Vorsaison) bis tiefem Meer (Hauptsaison) */
+  .tier-0 { background: var(--color-sand); color: var(--color-deep); }
+  .tier-1 { background: color-mix(in oklab, var(--color-dune) 55%, var(--color-sand)); color: var(--color-deep); }
+  .tier-2 { background: color-mix(in oklab, var(--color-lagoon) 45%, var(--color-foam)); color: var(--color-deep); }
+  .tier-3 { background: var(--color-lagoon); color: var(--color-deep); }
+  .tier-4 { background: var(--color-sea); color: var(--color-foam); }
+
+  .month { border-spacing: 3px; table-layout: fixed; }
+  .day {
+    position: relative;
+    height: 2.5rem;
+    border-radius: 0.6rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Belegt: gedämpft und durchgestrichen */
+  .day.reserved {
+    background: color-mix(in oklab, var(--color-deep) 14%, transparent);
+    color: color-mix(in oklab, var(--color-deep) 45%, transparent);
+    text-decoration: line-through;
+  }
+  /* An-/Abreisetag: diagonal halb belegt */
+  .day.arrival_only { background-image: linear-gradient(135deg, transparent 50%, color-mix(in oklab, var(--color-deep) 22%, transparent) 50%); }
+  .day.departure_only { background-image: linear-gradient(135deg, color-mix(in oklab, var(--color-deep) 22%, transparent) 50%, transparent 50%); }
+
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .day { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 0.35rem; }
+</style>

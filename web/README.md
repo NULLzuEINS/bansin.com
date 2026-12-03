@@ -62,4 +62,20 @@ ngrok http 4380 --traffic-policy-file ngrok-policy.yml
 ## Inhalte
 
 Fakten, Preise und Ausstattung stammen aus der bestehenden PHP-Seite und liegen zentral in
-`src/data/site.ts`. Buchung, Belegungskalender und Impressum verlinken weiterhin auf die Produktivseite.
+`src/data/site.ts`. Die Seite ist komplett statisch und hängt an keiner PHP-Seite:
+
+| Seite | Ersetzt | Technik |
+|---|---|---|
+| `/belegung` | `preise.php` | Kalender zur Build-Zeit (`src/data/belegung.ts`, Port von `cron/BelegungParser.php`). Ist die Quelle nicht erreichbar, zeigt er nur die Saisonpreise – der Build bricht nie ab. |
+| `/anfrage` | `onlinereservierung.php` | Netlify Forms (`data-netlify`, Honeypot), funktioniert ohne JS |
+| `/anreise` | `anreise-*.php` | eine Seite mit Sprungankern |
+| `/impressum` | `impressum.php` | Daten aus `site.landlord` |
+
+## Netlify-Demo
+
+Konfiguration: [`../netlify.toml`](../netlify.toml) – Base `web`, Build `npm run build`, Publish `dist`, Node 22.
+Header entsprechen `docker/nginx.conf`, zusätzlich `X-Robots-Tag: noindex` (Demo ≠ Production).
+
+- Formular-Einsendungen landen im Netlify-Dashboard (*Forms → anfrage*). E-Mail-Benachrichtigung ist bewusst aus.
+- Belegungsdaten sind so aktuell wie der letzte Build. Für tägliche Aktualisierung: Build-Hook in Netlify anlegen
+  und per Cron (z. B. GitHub Actions mit dem Hook als Secret) aufrufen.

@@ -24,6 +24,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@theatre/studio": "^0.7.2",
     "@types/three": "^0.187.0",
+    "node-html-parser": "^9.0.10",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }
