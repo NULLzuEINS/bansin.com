@@ -67,11 +67,11 @@ const mountDaycycle: Mount = (el, { reduced }) => {
   const rand = rng(5);
   const stars = Array.from({ length: 140 }, () => ({ x: rand(), y: rand() * 0.5, r: 0.4 + rand() * 1.1, p: rand() * 6.28 }));
   const korbs = [
-    { x: 0.52, s: 0.55, c: '#1f5f86' },
-    { x: 0.63, s: 0.62, c: '#d9472f' },
-    { x: 0.78, s: 0.85, c: '#5e7d4b' },
-    { x: 0.9, s: 1.05, c: '#1f5f86' },
-    { x: 0.4, s: 0.48, c: '#e3a72f' },
+    { x: 0.52, s: 0.55, n: 'MS 52' },
+    { x: 0.63, s: 0.62, n: 'MS 53' },
+    { x: 0.78, s: 0.85, n: 'MS 56' },
+    { x: 0.9, s: 1.05, n: 'MS 57' },
+    { x: 0.4, s: 0.48, n: 'MS 51' },
   ];
   let W = 0;
   let H = 0;
@@ -88,53 +88,151 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     draw();
   };
 
-  function drawKorb(x: number, y: number, s: number, stripe: string, light: number, sky: RGB) {
-    const w = 46 * s;
-    const h = 62 * s;
-    const wicker = mix(hex('#34363a'), hex('#efede7'), light); // weißes Korbgeflecht
-    const shade = mix(wicker, hex('#1a1410'), 0.35);
-    ctx!.save();
-    ctx!.translate(x, y);
+  /**
+   * Strandkorb von hinten (Blick Richtung See), Bansiner Form: kastenförmige
+   * weiße Rückwand, gerundete obere Kante, schmale Seitenwand mit braunem
+   * Vorderrahmen, schwarze Korbnummer, roter Wimpel.
+   */
+  function drawKorb(x: number, y: number, s: number, label: string, light: number) {
+    const w = 44 * s;
+    const h = 56 * s;
+    const dw = w * 0.3; // sichtbare Seitenwand (leicht schräg von hinten)
+    const dy = h * 0.06;
+    const round = h * 0.16; // gerundete Dachkante
+    const white = mix(hex('#34363a'), hex('#f6f4ef'), light);
+    const shade = mix(white, hex('#2a2622'), 0.28);
+    const wood = mix(hex('#1c140e'), hex('#6b4528'), light);
+    const c = ctx!;
+    c.save();
+    c.translate(x, y);
     // Schatten im Sand
-    ctx!.fillStyle = `rgba(30,20,10,${0.25 * light})`;
-    ctx!.beginPath();
-    ctx!.ellipse(w * 0.25, 2, w * 0.75, 5 * s, 0, 0, Math.PI * 2);
-    ctx!.fill();
-    // Korbkörper (Rückseite) mit Verdeck-Rundung
-    const g = ctx!.createLinearGradient(-w / 2, 0, w / 2, 0);
-    g.addColorStop(0, css(wicker));
-    g.addColorStop(1, css(shade));
-    ctx!.fillStyle = g;
-    ctx!.beginPath();
-    ctx!.moveTo(-w / 2, 0);
-    ctx!.lineTo(-w / 2, -h * 0.62);
-    ctx!.quadraticCurveTo(-w / 2, -h, 0, -h);
-    ctx!.quadraticCurveTo(w / 2, -h, w / 2, -h * 0.62);
-    ctx!.lineTo(w / 2, 0);
-    ctx!.closePath();
-    ctx!.fill();
-    // Flechtlinien
-    ctx!.strokeStyle = css(shade, 0.45);
-    ctx!.lineWidth = Math.max(0.6, s * 0.8);
-    for (let i = 1; i < 6; i++) {
-      const yy = -h * 0.1 * i;
-      ctx!.beginPath();
-      ctx!.moveTo(-w / 2 + 2, yy);
-      ctx!.lineTo(w / 2 - 2, yy);
-      ctx!.stroke();
+    c.fillStyle = `rgba(30,20,10,${0.25 * light})`;
+    c.beginPath();
+    c.ellipse(w * 0.3, 2, w * 0.8, 5 * s, 0, 0, Math.PI * 2);
+    c.fill();
+    // Seitenwand rechts (nach hinten versetzt), mit gerundeter Dachkante
+    c.fillStyle = css(shade);
+    c.beginPath();
+    c.moveTo(w / 2, 0);
+    c.lineTo(w / 2 + dw, -dy);
+    c.lineTo(w / 2 + dw, -h - dy);
+    c.lineTo(w / 2 + round * 0.6, -h - dy * 0.4);
+    c.quadraticCurveTo(w / 2, -h, w / 2, -h + round);
+    c.closePath();
+    c.fill();
+    // Brauner Vorderrahmen der Seitenwand
+    c.strokeStyle = css(wood);
+    c.lineWidth = Math.max(1, 2.2 * s);
+    c.beginPath();
+    c.moveTo(w / 2 + dw, -dy);
+    c.lineTo(w / 2 + dw, -h - dy);
+    c.stroke();
+    // Rückwand mit Rundung oben
+    const g = c.createLinearGradient(0, -h, 0, 0);
+    g.addColorStop(0, css(mix(white, hex('#ffffff'), 0.2)));
+    g.addColorStop(0.22, css(white));
+    g.addColorStop(1, css(mix(white, shade, 0.4)));
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(-w / 2, 0);
+    c.lineTo(-w / 2, -h + round);
+    c.quadraticCurveTo(-w / 2, -h, -w / 2 + round, -h);
+    c.lineTo(w / 2 - round, -h);
+    c.quadraticCurveTo(w / 2, -h, w / 2, -h + round);
+    c.lineTo(w / 2, 0);
+    c.closePath();
+    c.fill();
+    // Kante der Dachrundung
+    c.strokeStyle = css(shade, 0.5);
+    c.lineWidth = Math.max(0.6, s * 0.8);
+    c.beginPath();
+    c.moveTo(-w / 2 + 1, -h + round);
+    c.lineTo(w / 2 - 1, -h + round);
+    c.stroke();
+    // Flechtstruktur
+    c.strokeStyle = css(shade, 0.25);
+    for (let i = 1; i < 5; i++) {
+      const yy = -h * 0.14 * i;
+      c.beginPath();
+      c.moveTo(-w / 2 + 2, yy);
+      c.lineTo(w / 2 - 2, yy);
+      c.stroke();
     }
-    // Gestreifte Volant-Kante am Verdeck
-    const n = 7;
+    // Korbnummer
+    c.fillStyle = css(mix(hex('#3a3c40'), hex('#16181a'), light));
+    c.font = `700 ${Math.round(11 * s)}px "Arial Narrow", Arial, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(label, 0, -h * 0.58, w * 0.9);
+    // Wimpel an der vorderen Dachecke
+    const fx = w / 2 + dw;
+    const fy = -h - dy;
+    c.strokeStyle = css(wood);
+    c.lineWidth = Math.max(0.6, s * 0.8);
+    c.beginPath();
+    c.moveTo(fx, fy);
+    c.lineTo(fx, fy - 9 * s);
+    c.stroke();
+    c.fillStyle = css(mix(hex('#3a1512'), hex('#d63a2a'), light));
+    c.beginPath();
+    c.moveTo(fx, fy - 9 * s);
+    c.lineTo(fx + 6 * s, fy - 7.5 * s);
+    c.lineTo(fx, fy - 6 * s);
+    c.fill();
+    c.restore();
+  }
+
+  /** Buhne: Pfahlreihe vom Strand ins Wasser, perspektivisch verjüngt. */
+  function drawGroyne(x0: number, y0: number, x1: number, y1: number, light: number, gulls: boolean) {
+    const c = ctx!;
+    const col = mix(hex('#0f0d0c'), hex('#3a2e24'), light);
+    const n = 34;
     for (let i = 0; i < n; i++) {
-      ctx!.fillStyle = i % 2 ? css(mix(hex('#f4efe4'), sky, 1 - light)) : css(mix(hex(stripe), hex('#111'), 1 - light));
-      const a0 = Math.PI + (i / n) * Math.PI;
-      const a1 = Math.PI + ((i + 1) / n) * Math.PI;
-      ctx!.beginPath();
-      ctx!.ellipse(0, -h * 0.62, w / 2 + 1.5, h * 0.38 + 1.5, 0, a0, a1);
-      ctx!.ellipse(0, -h * 0.62, w / 2 - 3 * s, h * 0.38 - 3 * s, 0, a1, a0, true);
-      ctx!.fill();
+      const k = i / (n - 1);
+      const kk = 1 - (1 - k) ** 1.8;
+      const x = x0 + (x1 - x0) * kk;
+      const y = y0 + (y1 - y0) * kk;
+      const sc = (1 - kk * 0.7) * (H / 900) * 1.3;
+      c.fillStyle = css(col);
+      c.fillRect(x - 1.6 * sc, y - 9 * sc, 3.2 * sc + 0.4, 10 * sc + 0.4);
+      if (gulls && i % 7 === 3) {
+        c.fillStyle = css(mix(hex('#2a2e33'), hex('#ffffff'), light));
+        c.beginPath();
+        c.ellipse(x, y - 11 * sc, 3 * sc + 0.4, 1.8 * sc + 0.3, 0, 0, Math.PI * 2);
+        c.fill();
+      }
     }
-    ctx!.restore();
+  }
+
+  /** Kleines Fischerboot auf Reede, dümpelt mit der Dünung. */
+  function drawBoat(x: number, y: number, s: number, light: number, time: number) {
+    const c = ctx!;
+    c.save();
+    c.translate(x, y + Math.sin(time * 1.1) * 1.5 * s);
+    c.rotate(Math.sin(time * 0.8) * 0.03);
+    const hull = mix(hex('#24140e'), hex('#b45a26'), light);
+    const white = mix(hex('#2e3134'), hex('#f3f1ea'), light);
+    const dark = mix(hex('#0d0f10'), hex('#2b3236'), light);
+    c.fillStyle = css(hull);
+    c.beginPath();
+    c.moveTo(-34 * s, -8 * s);
+    c.lineTo(36 * s, -12 * s);
+    c.quadraticCurveTo(30 * s, 2 * s, 18 * s, 3 * s);
+    c.lineTo(-30 * s, 3 * s);
+    c.closePath();
+    c.fill();
+    c.fillStyle = css(white);
+    c.fillRect(-22 * s, -24 * s, 16 * s, 15 * s);
+    c.fillStyle = css(mix(hex('#3a2a1a'), hex('#c98f45'), light));
+    c.fillRect(-24 * s, -26 * s, 20 * s, 3 * s);
+    c.fillStyle = css(dark);
+    c.fillRect(-19 * s, -20 * s, 10 * s, 4 * s);
+    c.fillRect(13 * s, -42 * s, 1.6 * s, 31 * s);
+    c.fillRect(14 * s, -42 * s, 7 * s, 5 * s);
+    // Spiegelung
+    c.fillStyle = css(hull, 0.18);
+    c.fillRect(-30 * s, 4 * s, 60 * s, 3 * s);
+    c.restore();
   }
 
   function draw() {
@@ -194,6 +292,18 @@ const mountDaycycle: Mount = (el, { reduced }) => {
       ctx!.fill();
     }
 
+    // Ferne Küste am Horizont: flache, dunstige Hügelkette
+    ctx!.fillStyle = css(mix(p.bottom, mix(p.seaBottom, hex('#3e4c5c'), 0.5), 0.55));
+    ctx!.beginPath();
+    ctx!.moveTo(0, horizon + 1);
+    for (let x = 0; x <= W; x += 8) {
+      const k = x / W;
+      const hh = (2.2 + Math.sin(k * 9) * 1.4 + Math.sin(k * 23 + 1.3) * 0.7 + Math.max(0, Math.sin(k * 4.2 - 0.6)) * 4) * (H / 900) * 2.2;
+      ctx!.lineTo(x, horizon - Math.max(0.6, hh * Math.min(1, k * 4)));
+    }
+    ctx!.lineTo(W, horizon + 1);
+    ctx!.fill();
+
     // Ostsee
     const sea = ctx!.createLinearGradient(0, horizon, 0, shoreY);
     sea.addColorStop(0, css(p.seaTop));
@@ -231,6 +341,13 @@ const mountDaycycle: Mount = (el, { reduced }) => {
         }
       }
     }
+
+    // Fischerboot auf Reede und Buhnen
+    drawBoat(W * 0.6, horizon + (shoreY - horizon) * 0.3, H / 1100, p.light, time);
+    // Buhnen reichen nur ins flache Wasser – nicht bis zum Horizont
+    const groyneEnd = shoreY - (shoreY - horizon) * 0.42;
+    drawGroyne(W * 0.72, shoreY + H * 0.015, W * 0.765, groyneEnd, p.light, 1 - night > 0.5);
+    drawGroyne(W * 0.38, shoreY + H * 0.015, W * 0.425, groyneEnd, p.light, false);
 
     // Seebrücke: vom Strand links in die See, perspektivisch verjüngt
     const pier0 = { x: W * -0.02, y: shoreY + H * 0.03 };
@@ -310,7 +427,7 @@ const mountDaycycle: Mount = (el, { reduced }) => {
     // Strandkörbe (Rückansicht, Blick Richtung See)
     for (const k of korbs) {
       const baseY = shoreY + (H - shoreY) * (0.35 + k.s * 0.45);
-      drawKorb(W * k.x, baseY, k.s * (H / 900) * 1.6, k.c, p.light, p.top);
+      drawKorb(W * k.x, baseY, k.s * (H / 900) * 1.6, k.n, p.light);
     }
 
     // Möwen am Tag

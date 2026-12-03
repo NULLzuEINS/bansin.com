@@ -463,6 +463,44 @@ function createGroynes(): THREE.Group {
   return g;
 }
 
+/**
+ * Ferne Küstenlinie am Horizont (Blick über die Pommersche Bucht): flache,
+ * dunstige Hügelsilhouette weit draußen auf dem Wasser, dazu zwei Frachter.
+ */
+function createDistantCoast(): THREE.Group {
+  const g = new THREE.Group();
+  const shape = new THREE.Shape();
+  const x0 = -900;
+  const x1 = 900;
+  shape.moveTo(x0, -4);
+  for (let x = x0; x <= x1; x += 15) {
+    const k = (x - x0) / (x1 - x0);
+    // Links flach auslaufend, nach rechts sanfte, bewaldete Höhenzüge
+    const h = 2.5 + Math.sin(k * 9.0) * 1.6 + Math.sin(k * 23.0 + 1.3) * 0.8 + Math.max(0, Math.sin(k * 4.2 - 0.6)) * 4.5;
+    shape.lineTo(x, Math.max(1.5, h * 2.6 * Math.min(1, k * 4)));
+  }
+  shape.lineTo(x1, -4);
+  shape.closePath();
+  const hazeCol = new THREE.Color(PALETTE.horizon).lerp(new THREE.Color('#3f5468'), 0.6);
+  const coast = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: hazeCol, fog: false }));
+  coast.position.set(0, 0, -690);
+  g.add(coast);
+
+  const shipCol = new THREE.Color(PALETTE.horizon).lerp(new THREE.Color('#2f3c49'), 0.7);
+  const shipMat = new THREE.MeshBasicMaterial({ color: shipCol, fog: false });
+  for (const [x, z, l] of [
+    [-140, -560, 26],
+    [210, -600, 34],
+  ] as const) {
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(l, 2.2, 4), shipMat);
+    hull.position.set(x, 1.1, z);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(l * 0.14, 2.4, 4), shipMat);
+    bridge.position.set(x - l * 0.38, 3.4, z);
+    g.add(hull, bridge);
+  }
+  return g;
+}
+
 interface Boat {
   group: THREE.Group;
   x: number;
@@ -679,6 +717,7 @@ const mountHero: Mount = (el, { reduced }) => {
   for (const b of boats) scene.add(b.group);
   scene.add(mooringPosts);
   scene.add(createGroynes());
+  scene.add(createDistantCoast());
 
   const gulls = createGulls(budget.gulls);
   for (const g of gulls) scene.add(g.group);
