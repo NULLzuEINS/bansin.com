@@ -5,20 +5,14 @@
       "name": "PHP Dev Server",
       "runtimeExecutable": "docker",
       "runtimeArgs": [
-        "run",
-        "--rm",
-        "-p",
-        "8081:8081",
-        "-v",
-        "/Users/andrelademann/Development/nullzueins/bansin-com/.claude/worktrees/crazy-bhaskara-55e2ca:/var/www/html",
-        "-w",
-        "/var/www/html",
+        "run", "--rm",
+        "-p", "8076:8076",
+        "-v", "/Users/andrelademann/Development/nullzueins/bansin-com:/var/www/html",
+        "-w", "/var/www/html",
         "php:8.2-cli",
-        "php",
-        "-S",
-        "0.0.0.0:8081"
+        "php", "-S", "0.0.0.0:8076"
       ],
-      "port": 8081
+      "port": 8076
     },
     {
       "name": "Docker / Apache",
