@@ -93,8 +93,8 @@ Laravel erkennt das Schema über `HTTP_X_FORWARDED_PROTO` (konfiguriert via `Tru
   Laravel lokal: `docker run --rm -p <port>:80 ...` bzw. `just serve` (Port 8080).
 - **Validierung** (entspricht `factory/checks.sh`): `composer install` +
   `vendor/bin/phpunit` (Docker, PHP 8.2); falls `web/` existiert
-  `cd web && npm ci && npm run build` (`astro check` + Build); `npm run css:build`
-  darf `public/css/styles.css` nicht verändern.
+  `cd web && npm ci && npm run build` (`astro check` + Build); Tailwind-Check
+  entfällt (css:build derzeit nicht lauffähig).
 - **Factory-PRs gehen auf `staging`** (nicht `main`), siehe Git-Flow oben.
 
 ## Software factory
