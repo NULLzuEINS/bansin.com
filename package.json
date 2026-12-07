@@ -1,12 +1,19 @@
 {
-  "name": "bansin-com",
-  "version": "1.0.0",
-  "private": true,
-  "scripts": {
-    "css:build": "tailwindcss -i css/input.css -o css/styles.css --minify",
-    "css:watch": "tailwindcss -i css/input.css -o css/styles.css --watch"
-  },
-  "devDependencies": {
-    "tailwindcss": "^3.4.17"
-  }
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "css:build": "tailwindcss -i ./css/input.css -o ./public/css/styles.css --minify",
+        "css:watch": "tailwindcss -i ./css/input.css -o ./public/css/styles.css --watch"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.0.0",
+        "axios": "^1.11.0",
+        "concurrently": "^9.0.1",
+        "laravel-vite-plugin": "^2.0.0",
+        "tailwindcss": "^4.0.0",
+        "vite": "^7.0.7"
+    }
 }

@@ -3,6 +3,7 @@ module.exports = {
   content: [
     './**/*.php',
     './**/*.html',
+    './resources/**/*.blade.php',
     '!./vendor/**',
     '!./node_modules/**',
   ],
