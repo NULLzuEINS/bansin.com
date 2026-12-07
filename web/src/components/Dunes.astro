@@ -1,0 +1,141 @@
+---
+/**
+ * Dünenlandschaft aus mehreren SVG-Ebenen (Parallax, scripts/anim/dunes.ts).
+ * Dünenkonturen, Strandhafer und Dünenzaun werden hier deterministisch erzeugt,
+ * damit Büschel exakt auf den Kämmen sitzen.
+ */
+import { facts } from '../data/site';
+
+const W = 1600;
+const H = 900;
+
+type Layer = { base: number; amp: number; freq: number; phase: number };
+const f = (l: Layer, x: number) =>
+  l.base - l.amp * (Math.sin(x * l.freq + l.phase) * 0.6 + Math.sin(x * l.freq * 2.3 + l.phase * 1.7) * 0.28 + Math.sin(x * l.freq * 5.1) * 0.12);
+
+const path = (l: Layer) => {
+  let d = `M0 ${H} L0 ${f(l, 0).toFixed(1)}`;
+  for (let x = 20; x <= W; x += 20) d += ` L${x} ${f(l, x).toFixed(1)}`;
+  return `${d} L${W} ${H} Z`;
+};
+
+let seed = 9;
+const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+const tuft = (x: number, y: number, s: number) => {
+  const blades = Array.from({ length: 9 }, (_, i) => {
+    const a = (i - 4) * 0.16 + (rand() - 0.5) * 0.2;
+    const h = (60 + rand() * 50) * s;
+    const ex = Math.sin(a) * h;
+    const ey = -Math.cos(a) * h;
+    return `M0 0 Q ${(ex * 0.3).toFixed(1)} ${(ey * 0.6).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  }).join(' ');
+  return { x, y, d: blades, w: 2.2 * s };
+};
+
+const layers = [
+  { key: 'far', l: { base: 560, amp: 50, freq: 0.004, phase: 0.6 }, fill: '#d9d6c6', depth: 0.12, tufts: 0, tuftScale: 0 },
+  { key: 'mid', l: { base: 640, amp: 70, freq: 0.0052, phase: 2.1 }, fill: '#e4cfa6', depth: 0.3, tufts: 14, tuftScale: 0.45 },
+  { key: 'near', l: { base: 730, amp: 60, freq: 0.0046, phase: 4.2 }, fill: '#d8bb8a', depth: 0.6, tufts: 11, tuftScale: 0.8 },
+  { key: 'fore', l: { base: 830, amp: 45, freq: 0.0038, phase: 1.1 }, fill: '#c9a978', depth: 1, tufts: 8, tuftScale: 1.35 },
+].map((layer) => ({
+  ...layer,
+  d: path(layer.l),
+  tuftList: Array.from({ length: layer.tufts }, (_, i) => {
+    const x = (W / layer.tufts) * (i + 0.2 + rand() * 0.6);
+    return tuft(x, f(layer.l, x) + 6, layer.tuftScale * (0.75 + rand() * 0.5));
+  }),
+}));
+
+const fore = layers[3]!.l;
+const fence = Array.from({ length: 12 }, (_, i) => {
+  const x = 120 + i * 120;
+  return { x, y: f(fore, x) + 18, tilt: (rand() - 0.5) * 8 };
+});
+---
+
+<section
+  data-module="dunes"
+  data-load="eager"
+  class="dunes relative h-svh overflow-hidden"
+  aria-labelledby="dunes-title"
+>
+  <svg data-sun class="absolute left-1/2 top-[12%] h-[38vmin] w-[38vmin] -translate-x-1/2" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <radialGradient id="sun-g">
+        <stop offset="0" stop-color="#fff3dc" />
+        <stop offset="0.35" stop-color="#ffd9a6" stop-opacity="0.9" />
+        <stop offset="1" stop-color="#ffd9a6" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <circle cx="50" cy="50" r="50" fill="url(#sun-g)" />
+  </svg>
+
+  <div class="relative z-10 mx-auto flex max-w-[1600px] flex-col items-center px-[var(--gutter)] pt-[16svh] text-center">
+    <p class="eyebrow mb-6 text-deep/70">Zwischen Meer und Mümmelkensee</p>
+    <h2 id="dunes-title" data-dunes-headline class="display max-w-[14ch] text-[clamp(3rem,8.5vw,8.5rem)] text-deep">
+      Hinter den Dünen beginnt der Urlaub.
+    </h2>
+    <p data-dunes-copy class="mt-8 max-w-md text-balance text-deep/75">
+      Bansin ist das jüngste der drei Kaiserbäder. Von der Villa Cosima sind es fünf Minuten durch die Dünen bis zum feinen
+      Ostseestrand.
+    </p>
+  </div>
+
+  <div data-module="gulls" data-count="7" class="pointer-events-none absolute inset-x-0 top-0 z-[5] h-[60%]" aria-hidden="true"></div>
+
+  {
+    layers.map((layer) => (
+      <svg
+        data-depth={layer.depth}
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+      >
+        <path d={layer.d} fill={layer.fill} />
+        {layer.tuftList.map((t) => (
+          <g transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)})`}>
+            <g data-tuft>
+              <path d={t.d} fill="none" stroke="#7d8a55" stroke-width={t.w} stroke-linecap="round" opacity="0.9" />
+            </g>
+          </g>
+        ))}
+        {layer.key === 'fore' && (
+          <g stroke="#6d5236" stroke-linecap="round">
+            {fence.map((p) => (
+              <line x1={p.x} y1={p.y} x2={p.x + Math.sin((p.tilt * Math.PI) / 180) * 70} y2={p.y - 70} stroke-width="6" />
+            ))}
+            <path d={`M${fence.map((p) => `${p.x} ${p.y - 48}`).join(' L')}`} fill="none" stroke-width="1.5" opacity="0.7" />
+            <path d={`M${fence.map((p) => `${p.x} ${p.y - 24}`).join(' L')}`} fill="none" stroke-width="1.5" opacity="0.7" />
+          </g>
+        )}
+      </svg>
+    ))
+  }
+</section>
+
+<section data-module="counter reveal" class="relative bg-[#c9a978] px-[var(--gutter)] pb-28 pt-10 text-deep" aria-label="Die Wohnung in Zahlen">
+  <dl class="mx-auto grid max-w-[1600px] grid-cols-2 gap-x-6 gap-y-14 md:grid-cols-4">
+    {
+      facts.map((fact) => (
+        <div data-reveal="fade" class="border-t border-deep/25 pt-6">
+          <dt class="sr-only">{fact.label}</dt>
+          <dd>
+            <span class="display block text-[clamp(3.2rem,7vw,6.5rem)] tabular-nums">
+              <span data-count={fact.value}>{fact.value.toLocaleString('de-DE')}</span>
+              <span class="text-[0.35em] align-top">{fact.unit}</span>
+            </span>
+            <span class="mt-3 block text-sm text-deep/75" aria-hidden="true">{fact.label}</span>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+<style>
+  .dunes {
+    background: linear-gradient(to bottom, #8fbad3 0%, #cfe2ea 45%, #f6e3c6 75%);
+  }
+</style>

@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+---
+
+<Base title={`Danke · ${site.name}`} description="Ihre Anfrage ist angekommen.">
+  <section class="px-[var(--gutter)] pb-[16vh] pt-[26vh]" data-module="reveal" aria-labelledby="thx-title">
+    <div class="mx-auto max-w-3xl text-center">
+      <p class="eyebrow mb-6 text-sea">Anfrage gesendet</p>
+      <h1 id="thx-title" data-reveal="lines" class="display text-[clamp(3.5rem,10vw,8rem)] text-deep">Danke!</h1>
+      <p data-reveal="fade" class="mx-auto mt-8 max-w-md text-lg text-deep/80">
+        Ihre Anfrage ist angekommen. Bis Sie von uns hören: einfach schon mal das Meer rauschen lassen.
+      </p>
+      <a href="/" class="link-underline mt-12 inline-block font-semibold text-deep">Zurück zum Strand</a>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,54 @@
+---
+import { seasons, site } from '../data/site';
+---
+
+<section data-module="tilt reveal" class="bg-foam px-[var(--gutter)] py-[18vh]" aria-labelledby="seasons-title">
+  <div class="mx-auto max-w-[1600px]">
+    <div class="mb-16 flex flex-wrap items-end justify-between gap-8">
+      <h2 id="seasons-title" data-reveal="lines" class="display max-w-[12ch] text-[clamp(3rem,7vw,7rem)] text-deep">Ein fairer Preis.</h2>
+      <p data-reveal="fade" class="max-w-sm text-deep/70">
+        Preise pro Übernachtung für die ganze Wohnung. Alle Zeiträume und die aktuelle Belegung finden Sie im
+        <a class="link-underline font-semibold text-deep" href={site.links.calendar}>Belegungskalender</a>.
+      </p>
+    </div>
+    <ul class="grid gap-6 md:grid-cols-3">
+      {
+        seasons.map((s, i) => (
+          <li data-reveal="fade" data-delay={i * 0.12}>
+            <article data-tilt class={`season-card season-${s.key} relative flex h-full min-h-[26rem] flex-col justify-between overflow-hidden rounded-[2rem] p-8`}>
+              <header>
+                <p class="eyebrow opacity-70">{s.range}</p>
+                <h3 class="display mt-3 text-4xl">{s.name}</h3>
+              </header>
+              <p class="display text-[clamp(4.5rem,8vw,7.5rem)] leading-none">
+                {s.price}
+                <span class="text-[0.3em] align-top"> €</span>
+              </p>
+              <p class="text-sm opacity-80">{s.mood}</p>
+            </article>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .season-card {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .season-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(400px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.35), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .season-card:hover::after { opacity: 1; }
+  .season-VS { background: linear-gradient(160deg, #cfe2ea, #8fb7cc); color: var(--color-deep); }
+  .season-ZS { background: linear-gradient(160deg, #f3dcc2, #d7a978); color: var(--color-deep); }
+  .season-HS { background: linear-gradient(160deg, #1d5c7a, #0b2433); color: var(--color-foam); }
+</style>

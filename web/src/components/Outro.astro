@@ -1,0 +1,24 @@
+---
+import { site } from '../data/site';
+---
+
+<section class="outro relative overflow-hidden px-[var(--gutter)] py-[24vh] text-center" aria-labelledby="outro-title" data-module="reveal">
+  <div data-module="gulls" data-count="9" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div class="relative z-10 mx-auto max-w-[1200px]">
+    <h2 id="outro-title" data-reveal="lines" class="display text-[clamp(3.4rem,11vw,11rem)] text-deep">Die Möwen warten schon.</h2>
+    <div class="mt-14 flex flex-wrap items-center justify-center gap-4">
+      <a
+        href={site.links.booking}
+        data-module="magnetic"
+        class="inline-flex h-16 items-center rounded-full bg-coral px-10 text-base font-semibold text-foam shadow-[0_20px_50px_-20px_rgba(226,85,59,0.8)] transition-colors hover:bg-deep"
+      >
+        <span data-magnetic-label>Verfügbarkeit anfragen</span>
+      </a>
+      <a href="/wohnung" class="link-underline px-4 py-3 font-semibold text-deep">Die Wohnung ansehen →</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .outro { background: linear-gradient(to bottom, var(--color-foam), #dfeef3); }
+</style>
