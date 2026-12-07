@@ -81,3 +81,30 @@ Laravel erkennt das Schema über `HTTP_X_FORWARDED_PROTO` (konfiguriert via `Tru
 ## Netlify
 
 Es existiert ein veraltetes Netlify-Projekt (`bansin.netlify.app`), das an den Branch `master` gebunden ist und seit September 2024 nicht mehr deployt wurde. Kann ignoriert werden. Production läuft ausschließlich über Coolify + Docker.
+
+## Lokales Setup & Validierung
+
+- **Frische Checkouts:** `.env.example` → `.env` kopieren. PHP/Composer laufen
+  über Docker (siehe `Justfile`): `just install`. Astro-Frontend: `cd web && npm ci`.
+  Tailwind: `npm ci` im Root.
+- **Dev-Server (Astro, Port wählbar):** `cd web && npx astro dev --port <port>`.
+  Laravel lokal: `docker run --rm -p <port>:80 ...` bzw. `just serve` (Port 8080).
+- **Validierung** (entspricht `factory/checks.sh`): `composer install` +
+  `vendor/bin/phpunit` (Docker, PHP 8.2); falls `web/` existiert
+  `cd web && npm ci && npm run build` (`astro check` + Build); Tailwind-Check
+  entfällt (css:build derzeit nicht lauffähig).
+- **Factory-PRs gehen auf `staging`** (nicht `main`), siehe Git-Flow oben.
+
+## Software factory
+
+`/factory run` builds every open GitHub issue labeled `factory` through
+intake → spec → build → gate → review → approve, one PR per issue. State is in
+`factory/jobs/` (gitignored); `factory/bin/job` is its only writer. Checks:
+`factory/checks.sh`. Dashboard: `cd factory && python3 -m http.server`, then
+open http://localhost:8000/dashboard.html.
+
+Each job works in its own git worktree, a full checkout of the repo at
+`.worktrees/<job-id>` (gitignored). A tool run from the repo root that doesn't
+read `.gitignore` sees those copies too; exclude `.worktrees/` in its config.
+Basis-Branch der Factory ist `staging` (`factory/config.json`); Merge-Methode
+`rebase` (das Repo erlaubt nur Rebase-Merges).
