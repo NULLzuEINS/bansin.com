@@ -20,3 +20,7 @@ bootstrap/cache/*.php
 .claude/settings.local.json
 composer-setup.php
 composer.phar
+
+# Software factory
+/factory/jobs/
+/.worktrees/

@@ -83,3 +83,30 @@ Laravel erkennt das Schema über `HTTP_X_FORWARDED_PROTO` (konfiguriert via `Tru
 - **Demo des Astro-Frontends (`web/`):** Konfiguration in [`netlify.toml`](netlify.toml) (Base `web`, Build `npm run build`, Publish `dist`). Komplett statisch: Anfrageformular via Netlify Forms (ohne E-Mail-Benachrichtigung), Belegungskalender wird zur Build-Zeit erzeugt. Liefert `X-Robots-Tag: noindex`. Ist **keine** Production-Umgebung.
 - Das veraltete Netlify-Projekt `bansin.netlify.app` (Branch `master`, seit September 2024 ohne Deploy) ist davon unabhängig und kann ignoriert werden.
 - Production läuft ausschließlich über Coolify + Docker.
+
+## Lokales Setup & Validierung
+
+- **Frische Checkouts:** `.env.example` → `.env` kopieren. PHP/Composer laufen
+  über Docker (siehe `Justfile`): `just install`. Astro-Frontend: `cd web && npm ci`.
+  Tailwind: `npm ci` im Root.
+- **Dev-Server (Astro, Port wählbar):** `cd web && npx astro dev --port <port>`.
+  Laravel lokal: `docker run --rm -p <port>:80 ...` bzw. `just serve` (Port 8080).
+- **Validierung** (entspricht `factory/checks.sh`): `composer install` +
+  `vendor/bin/phpunit` (Docker, PHP 8.2); falls `web/` existiert
+  `cd web && npm ci && npm run build` (`astro check` + Build); `npm run css:build`
+  darf `public/css/styles.css` nicht verändern.
+- **Factory-PRs gehen auf `staging`** (nicht `main`), siehe Git-Flow oben.
+
+## Software factory
+
+`/factory run` builds every open GitHub issue labeled `factory` through
+intake → spec → build → gate → review → approve, one PR per issue. State is in
+`factory/jobs/` (gitignored); `factory/bin/job` is its only writer. Checks:
+`factory/checks.sh`. Dashboard: `cd factory && python3 -m http.server`, then
+open http://localhost:8000/dashboard.html.
+
+Each job works in its own git worktree, a full checkout of the repo at
+`.worktrees/<job-id>` (gitignored). A tool run from the repo root that doesn't
+read `.gitignore` sees those copies too; exclude `.worktrees/` in its config.
+Basis-Branch der Factory ist `staging` (`factory/config.json`); Merge-Methode
+`rebase` (das Repo erlaubt nur Rebase-Merges).
